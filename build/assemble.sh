@@ -3,7 +3,7 @@
 set -eo pipefail
 kit=$(cd "$(dirname "$0")" && pwd)
 cd "${1:?Pass the synced source directory}"
-[[ -f .repo/local_manifests/RMX2061.xml && -f build/envsetup.sh ]] || exit 2
+[[ -f .repo/manifest.xml && -f build/envsetup.sh && -d device/realme/RMX2061 ]] || exit 2
 mkdir -p "$HOME/results"
 for tree in RMX2061 sm7125-common; do
     patch="$kit/patches/$tree.patch"

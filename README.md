@@ -14,6 +14,8 @@ bash build/assemble.sh /mnt/lineage
 
 The sync starts on [LineageOS `lineage-24.0`](https://github.com/LineageOS/android/tree/lineage-24.0) with a shallow checkout. The [local manifest](build/RMX2061.xml) pins six device repositories from the [realme-atoll manifest](https://github.com/realme-atoll/RMX2061-manifest/tree/lineage/24.0). The platform branch can move. **Save `~/results/manifest.xml` for each completed sync**: it records the exact source revisions including the device projects. A manifest records commits, not uncommitted changes. Keep the associated patch set and build-kit Git revision with it.
 
+To replay a completed sync on a fresh Linux builder, use a separate copy of the pinned XML and run `bash build/sync.sh /mnt/lineage /absolute/path/to/manifest.xml` instead of the initial sync command. Use the corresponding kit revision. The lock includes the device projects. Do not install a second local manifest. This approach requires the upstream Git objects to remain available; it is not an offline platform mirror.
+
 The build selects `lineage_RMX2061` / `userdebug` via LineageOS `breakfast`, validates the build graph with `m nothing`, then builds the OTA and recovery. `~/results` holds the resolved manifest, source status, diffs and, if compilation succeeds, the ZIP, recovery, generated vendor fstab and checksums. Check the logs and the final artifacts separately.
 
 ## Local changes
