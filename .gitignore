@@ -1,0 +1,15 @@
+# Device-specific backups and downloaded recovery packages stay local.
+/recovery-kit/
+/artifacts/
+/source-archive/
+/LINEAGEOS-PLAN.md
+/.DS_Store
+*.pem
+*.key
+*.pk8
+*.p12
+*.jks
+*.img
+*.zip
+*.log
+__pycache__/

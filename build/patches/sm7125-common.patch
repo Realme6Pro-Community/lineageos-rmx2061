@@ -1,0 +1,8 @@
+diff --git a/rootdir/etc/fstab.default b/rootdir/etc/fstab.default
+--- a/rootdir/etc/fstab.default
++++ b/rootdir/etc/fstab.default
+@@ -44,3 +44,3 @@
+ /dev/block/by-name/metadata                            /metadata                 ext4    noatime,nosuid,nodev,discard,data=journal,commit=1      wait,check,formattable,first_stage_mount
+-/dev/block/bootdevice/by-name/userdata                 /data                     f2fs    noatime,nosuid,nodev,discard,reserve_root=32768,resgid=1065,fsync_mode=strict,inlinecrypt     latemount,wait,check,formattable,reservedsize=128M,checkpoint=fs
++/dev/block/bootdevice/by-name/userdata                 /data                     f2fs    noatime,nosuid,nodev,discard,reserve_root=32768,resgid=1065,fsync_mode=strict,inlinecrypt     latemount,wait,check,formattable,fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized+wrappedkey_v0,metadata_encryption=aes-256-xts:wrappedkey_v0,keydirectory=/metadata/vold/metadata_encryption,quota,reservedsize=128M,checkpoint=fs
+ /dev/block/bootdevice/by-name/cache                    /cache                    ext4    nosuid,noatime,nodev,barrier=1                                     wait

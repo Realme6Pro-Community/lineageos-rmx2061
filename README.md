@@ -1,0 +1,28 @@
+# Realme 6 Pro (RMX2061) — unofficial LineageOS 24.0 build kit
+
+Experimental Android 17 bring-up for the Qualcomm SM7125 (`atoll`) Realme 6 Pro. **Not a tested release.** A successful build alone does not establish that it boots, protects data or supports the phone's radios. This repository is for building, not flashing.
+
+## Reproduce the build
+
+Use a dedicated Ubuntu 24.04 x86-64 machine with at least 400 GiB free on a case-sensitive filesystem and preferably 64 GiB RAM. Use an unprivileged account with sudo for package installation only. `packages.sh` sets the disposable account's Git identity for `repo`. Choose a dedicated, writable build path. Run from this repository:
+
+```sh
+bash build/packages.sh
+bash build/sync.sh /mnt/lineage
+bash build/assemble.sh /mnt/lineage
+```
+
+The sync starts on [LineageOS `lineage-24.0`](https://github.com/LineageOS/android/tree/lineage-24.0) with a shallow checkout. The [local manifest](build/RMX2061.xml) pins six device repositories from the [realme-atoll manifest](https://github.com/realme-atoll/RMX2061-manifest/tree/lineage/24.0). The platform branch can move. **Save `~/results/manifest.xml` for each completed sync**: it records the exact source revisions including the device projects. A manifest records commits, not uncommitted changes. Keep the associated patch set and build-kit Git revision with it.
+
+The build selects `lineage_RMX2061` / `userdebug` via LineageOS `breakfast`, validates the build graph with `m nothing`, then builds the OTA and recovery. `~/results` holds the resolved manifest, source status, diffs and, if compilation succeeds, the ZIP, recovery, generated vendor fstab and checksums. Check the logs and the final artifacts separately.
+
+## Local changes
+
+- `build/patches/RMX2061.patch`: select the LineageOS camera (Aperture). The optional Oplus camera bundle is absent from the device manifest.
+- `build/patches/sm7125-common.patch`: request file and metadata encryption on `/data` using the policy reported by the working RMX2061 PixelExperience Plus 13 installation. The upstream common tree requests `inlinecrypt` alone. The kernel defconfig has F2FS encryption and dm-default-key support; **runtime support on Android 17 is unverified**. Verify the compiled fstab, key handling and credential-protected data after a clean install on a test device. Do not reuse an encrypted data partition across ROMs.
+
+## Before distributing anything
+
+The shared tree specifies development AVB keys and verification-disabling flags, and it derives the vendor security patch date from the platform. Neither a current Android build nor a userdebug ZIP establishes current vendor firmware security. Review these settings before release. Keep the bootloader unlocked on experimental builds.
+
+Upstream projects retain their own licensing and attribution. Links to vendor inputs do not grant redistribution rights. Keep vendor binaries, private source archives, recovery material, logs, signing credentials and device-specific data out of public Git history. Publish the exact corresponding source and configuration for any GPL-covered binaries you distribute, including kernel changes and build instructions. The local kit has not been published or assigned a new license.

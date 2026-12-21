@@ -1,0 +1,7 @@
+diff --git a/configs/camera.mk b/configs/camera.mk
+--- a/configs/camera.mk
++++ b/configs/camera.mk
+@@ -1,2 +1,2 @@
+ # Set false to use the ROM's default camera instead of the Oplus Camera/Photos bundle.
+-TARGET_INCLUDE_OPLUS_CAMERA ?= true
++TARGET_INCLUDE_OPLUS_CAMERA ?= false
