@@ -8,11 +8,11 @@ Use a dedicated Ubuntu 24.04 x86-64 machine with at least 400 GiB free on a case
 
 ```sh
 bash build/packages.sh
-bash build/sync.sh /mnt/lineage
+bash build/sync.sh /mnt/lineage "$PWD/build/lineage-24.0.lock.xml"
 bash build/assemble.sh /mnt/lineage
 ```
 
-The sync starts on [LineageOS `lineage-24.0`](https://github.com/LineageOS/android/tree/lineage-24.0) with a shallow checkout. The [local manifest](build/RMX2061.xml) pins six device repositories from the [realme-atoll manifest](https://github.com/realme-atoll/RMX2061-manifest/tree/lineage/24.0). The platform branch can move. **Save `~/results/manifest.xml` for each completed sync**: it records the exact source revisions including the device projects. A manifest records commits, not uncommitted changes. Keep the associated patch set and build-kit Git revision with it.
+The [lock file](build/lineage-24.0.lock.xml) records all 1,247 repositories in the initial [LineageOS `lineage-24.0`](https://github.com/LineageOS/android/tree/lineage-24.0) checkout. The [local manifest](build/RMX2061.xml) pins six device repositories from the [realme-atoll manifest](https://github.com/realme-atoll/RMX2061-manifest/tree/lineage/24.0). To deliberately refresh the platform instead, omit the second argument to `sync.sh` in a fresh workspace. **Save `~/results/manifest.xml` for each completed sync**: it records the exact source revisions including the device projects. A manifest records commits, not uncommitted changes. Keep the associated patch set and build-kit Git revision with it.
 
 To replay a completed sync on a fresh Linux builder, use a separate copy of the pinned XML and run `bash build/sync.sh /mnt/lineage /absolute/path/to/manifest.xml` instead of the initial sync command. Use the corresponding kit revision. The lock includes the device projects. Do not install a second local manifest. This approach requires the upstream Git objects to remain available; it is not an offline platform mirror.
 
