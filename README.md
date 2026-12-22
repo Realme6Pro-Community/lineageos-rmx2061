@@ -2,7 +2,7 @@
 
 Experimental Android 17 bring-up for the Qualcomm SM7125 (`atoll`) Realme 6 Pro. **Not a tested release.** A successful build alone does not establish that it boots, protects data or supports the phone's radios. This repository is for building, not flashing.
 
-**Do not use Build 03 recovery.** It lacks `/dev/block/bootdevice`. Build 04 fixes the missing init import. On the RMX2061 the corrected recovery automatically created the link, mounted cache, cleared the boot request, exposed USB sideload and rebooted to the existing OS. This only validates recovery; the ROM has not been installed.
+**Do not use Build 03 recovery.** It lacks `/dev/block/bootdevice`. Build 04 fixes the missing init import. On the RMX2061 the corrected recovery automatically created the link, mounted cache, cleared the boot request, exposed USB sideload and rebooted to the existing OS. Build 04 installed but stalled at the LineageOS animation. It is not a working daily driver.
 
 ## Reproduce the build
 
@@ -41,6 +41,18 @@ The build selects `lineage_RMX2061` / `userdebug` via LineageOS `breakfast`, val
 - `build/patches/RMX2061.patch`: select the LineageOS camera (Aperture). The optional Oplus camera bundle is absent from the device manifest.
 - `build/patches/sm7125-common.patch`: request file and metadata encryption on `/data` using the policy reported by the working RMX2061 PixelExperience Plus 13 installation. The upstream common tree requests `inlinecrypt` alone. The kernel defconfig has F2FS encryption and dm-default-key support; **runtime support on Android 17 is unverified**. Verify the compiled fstab, key handling and credential-protected data after a clean install on a test device. Do not reuse an encrypted data partition across ROMs.
 - `build/patches/sm7125-vintf.patch`: target device FCM 7, the earliest level supplied by this Android 17 tree. Let the kernel level be inferred: `assemble_vintf` rejects an explicit kernel level at device level 7. Keep shipping API 29 and re-enable kernel requirements in compatibility checks. The original 4.14.357 build contains the Clang, LLD and LLVM assembler configuration symbols the device tree assumed were missing. Build 03 passed `check-vintf-all` and OTA packaging with the NFC ODM SKU logged. A separate empty-SKU `checkvintf` run passed too. Hardware tests are pending.
+
+## Diagnostic build (test devices only)
+
+Run `BUILD_JOBS=16 USE_CCACHE=1 bash build/diagnostic.sh /mnt/lineage` on a synced tree with an empty `~/results` directory. The wrapper adds two temporary patches, sets `TARGET_UNOFFICIAL_BUILD_ID=BOOTDIAG`, builds a full userdebug ZIP, then reverses the diagnostic hunks. Keep the normal device patches applied. Check for leftovers after an interrupted build. Don't distribute this build as a release.
+
+The last init stage is written to `/metadata/bootstat/rmx2061-stage`; `/metadata/rmx2061-early` tracks earlier progress. The bootstat extension records only fixed labels for selected framework milestones, error categories and crashes, at most three occurrences per label. Times are seconds since boot at collection, not original message timestamps. The collector is stopped at boot completion or after 300 seconds. It does not save raw messages, change SELinux policy, enable Android ADB, or alter encryption. These files are outside encrypted userdata. Read them after a single boot attempt, before starting another normal boot. They are overwritten on subsequent attempts if their respective stages run. Missing files are not evidence that a particular subsystem failed.
+
+In recovery with ADB enabled, check that `/metadata` is not already mounted. If unmounted, the following reads just the diagnostic markers from the dedicated ext4 metadata partition without replaying the journal:
+
+```sh
+adb -d shell 'set -e; test "$(getprop ro.bootmode)" = recovery; test "$(getprop ro.product.device)" = RMX2061; mkdir -p /tmp/rmx-diag; mount -t ext4 -o ro,noload /dev/block/by-name/metadata /tmp/rmx-diag; trap "umount /tmp/rmx-diag" EXIT; for f in /tmp/rmx-diag/rmx2061-early /tmp/rmx-diag/bootstat/rmx2061-stage /tmp/rmx-diag/bootstat/rmx2061-events; do echo "$f"; if test -f "$f"; then cat "$f"; echo; else echo absent; fi; done'
+```
 
 ## Before distributing anything
 
