@@ -1,0 +1,14 @@
+diff --git a/overlay/frameworks/base/core/res/res/values/config.xml b/overlay/frameworks/base/core/res/res/values/config.xml
+--- a/overlay/frameworks/base/core/res/res/values/config.xml
++++ b/overlay/frameworks/base/core/res/res/values/config.xml
+@@ -41,7 +41,7 @@
+     <string name="config_mainBuiltInDisplayCutoutRectApproximation" translatable="false">M -544,0 L -544,108 L -287,108 L -287,0 Z</string>
+
+-    <!-- Whether the display cutout region of the main built-in display should be forced to
+-         black in software. -->
+-    <bool name="config_fillMainBuiltInDisplayCutout">true</bool>
++    <!-- The rectangle reserves status bar space; it is not the camera's shape.
++         Let the physical dual-camera cutout show through instead of painting it. -->
++    <bool name="config_fillMainBuiltInDisplayCutout">false</bool>
+    
+     <!-- An array of arrays of side fingerprint sensor properties relative to each display.

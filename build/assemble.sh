@@ -31,7 +31,9 @@ fi
 for tree in RMX2061 sm7125-common; do
     path="device/realme/$tree"
     patches=("$kit/patches/$tree.patch")
-    if [[ $tree == sm7125-common ]]; then
+    if [[ $tree == RMX2061 ]]; then
+        patches+=("$kit/patches/RMX2061-cutout.patch")
+    elif [[ $tree == sm7125-common ]]; then
         patches+=("$kit/patches/sm7125-vintf.patch" "$kit/patches/sm7125-recovery.patch" "$kit/patches/sm7125-lights.patch")
     fi
     for patch in "${patches[@]}"; do
