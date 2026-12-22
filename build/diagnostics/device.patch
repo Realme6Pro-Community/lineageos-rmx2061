@@ -1,0 +1,21 @@
+diff --git a/rootdir/etc/vendor/init.target.rc b/rootdir/etc/vendor/init.target.rc
+index 33f8233..3387ce4 100644
+--- a/rootdir/etc/vendor/init.target.rc
++++ b/rootdir/etc/vendor/init.target.rc
+@@ -105,11 +105,16 @@ on post-fs
+     write /dev/ipa 1
+
+ on late-fs
++    write /metadata/bootstat/rmx2061-stage wait-hwservicemanager
+     wait_for_prop hwservicemanager.ready true
+     # Start Keymaster before the synchronous encrypted-data mount.
++    write /metadata/bootstat/rmx2061-stage wait-qsee-listeners
+     wait_for_prop vendor.sys.listeners.registered true
++    write /metadata/bootstat/rmx2061-stage starting-keymaster
+     start keymaster-4-0
++    write /metadata/bootstat/rmx2061-stage mounting-data
+     mount_all --late
++    write /metadata/bootstat/rmx2061-stage late-mount-returned
+
+ on post-fs-data
+     #ifdef OPLUS_FEATURE_DOLBY

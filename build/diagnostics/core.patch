@@ -1,0 +1,275 @@
+diff --git a/bootstat/bootstat-debug.rc b/bootstat/bootstat-debug.rc
+index 6a00440..22fc680 100644
+--- a/bootstat/bootstat-debug.rc
++++ b/bootstat/bootstat-debug.rc
+@@ -5,3 +5,17 @@
+ # to bootloader boot reason to allow test to inject reasons
+ on property:persist.test.boot.reason=*
+     setprop ro.boot.bootreason ${persist.test.boot.reason}
++
++# RMX2061 debug build only. Never delay init waiting for this process.
++service rmx-boot-events /system/bin/bootstat --rmx-boot-events
++    user system
++    group log
++    disabled
++    oneshot
++    timeout_period 300
++
++on post-fs && property:ro.debuggable=1 && property:ro.product.device=RMX2061
++    start rmx-boot-events
++
++on property:sys.boot_completed=1
++    stop rmx-boot-events
+diff --git a/bootstat/bootstat.cpp b/bootstat/bootstat.cpp
+index 4178a85..5325c13 100644
+--- a/bootstat/bootstat.cpp
++++ b/bootstat/bootstat.cpp
+@@ -19,6 +19,9 @@
+ // uploaded to Android log storage via Tron.
+
+ #include <getopt.h>
++#include <fcntl.h>
++#include <log/log_read.h>
++#include <cstring>
+ #include <sys/klog.h>
+ #include <unistd.h>
+
+@@ -1547,9 +1550,91 @@ void PrintBootReasonEnum(const char* arg) {
+   }
+ }
+
++// Persist only fixed, rate-limited labels. Never copy log text or event payloads
++// into unencrypted metadata. Use existing bootstat permissions, not a root shell.
++static const char* BootLabel(log_msg& msg) {
++  const char* data = msg.msg();
++  if (!data || msg.entry.uid >= 10000 || msg.entry.len < 4) return nullptr;
++  if (msg.id() == LOG_ID_EVENTS) {
++    int32_t tag;
++    memcpy(&tag, data, sizeof(tag));
++    switch (tag) {
++      case 2802: return "watchdog";
++      case 3000: return "boot-start";
++      case 3010: return "system-server-running";
++      case 3020: return "preload-start";
++      case 3030: return "preload-end";
++      case 3040: return "activity-manager-ready";
++      case 3050: return "screen-enabled";
++      case 3060: return "package-manager-start";
++      case 3070: return "system-scan";
++      case 3080: return "data-scan";
++      case 3090: return "scan-end";
++      case 3100: return "package-manager-ready";
++      case 30008: return "anr";
++      case 30039: return "app-crash";
++      case 60110: return "boot-animation-stop";
++      default: return nullptr;
++    }
++  }
++  std::string_view text(data + 1, msg.entry.len - 1);
++  auto has = [&](std::string_view s) { return text.find(s) != std::string_view::npos; };
++  if (has("avc: denied")) return "selinux-denial";
++  if (has("FATAL EXCEPTION IN SYSTEM PROCESS") || has("Failure starting system services"))
++    return "system-server-fatal";
++  if (has("Fatal signal")) return "native-fatal";
++  if (has("Service 'zygote'") && (has("exited") || has("killed"))) return "zygote-exit";
++  if (has("Waiting for property")) return "property-wait";
++  if (msg.id() == LOG_ID_CRASH) return "crash-buffer";
++  if (static_cast<unsigned char>(data[0]) < ANDROID_LOG_ERROR) return nullptr;
++  for (const char* component : {"vold", "fs_mgr", "F2FS", "keystore2", "KeyMint", "keymaster",
++                                "apexd", "odsign", "dex2oat", "zygote", "SystemServer", "Zygote",
++                                "PackageManager", "hwservicemanager", "ServiceManager", "AndroidRuntime",
++                                "bpfloader", "SurfaceFlinger", "SystemUI", "Watchdog", "init"}) {
++    if (has(component)) return component;
++  }
++  return nullptr;
++}
++
++static int RecordBootLabels() {
++  int fd = open("/metadata/bootstat/rmx2061-events", O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC |
++                O_NOFOLLOW, 0600);
++  if (fd < 0) return 1;
++  std::map<std::string_view, unsigned> counts;
++  auto record = [&](const char* label) {
++    timespec now{};
++    clock_gettime(CLOCK_BOOTTIME, &now);
++    dprintf(fd, "%lld %s\n", static_cast<long long>(now.tv_sec), label);
++    fdatasync(fd);
++  };
++  record("collector-start");
++  auto* logs = android_logger_list_alloc(O_RDONLY, 0, 0);
++  if (!logs) return 1;
++  for (auto id : {LOG_ID_SYSTEM, LOG_ID_MAIN, LOG_ID_CRASH, LOG_ID_EVENTS, LOG_ID_KERNEL}) {
++    if (!android_logger_open(logs, id)) record("buffer-unavailable");
++  }
++  log_msg msg{};
++  while (android_logger_list_read(logs, &msg) > 0) {
++    const char* label = BootLabel(msg);
++    if (label && counts[label] < 3) {
++      ++counts[label];
++      record(label);
++    }
++  }
++  record("reader-ended");
++  android_logger_list_free(logs);
++  close(fd);
++  return 0;
++}
++
+ }  // namespace
+
+ int main(int argc, char** argv) {
++  if (argc == 2 && std::string_view(argv[1]) == "--rmx-boot-events") {
++    if (!android::base::GetBoolProperty("ro.debuggable", false) ||
++        android::base::GetProperty("ro.product.device", "") != "RMX2061") return 1;
++    return RecordBootLabels();
++  }
+   android::base::InitLogging(argv);
+
+   const std::string cmd_line = GetCommandLine(argc, argv);
+diff --git a/rootdir/init.rc b/rootdir/init.rc
+index 56024b9..f68c7ed 100644
+--- a/rootdir/init.rc
++++ b/rootdir/init.rc
+@@ -565,6 +565,7 @@ on firmware_mounts_complete
+
+ # Mount filesystems and start core system services.
+ on late-init
++    write /metadata/rmx2061-early late-init
+     trigger early-fs
+
+     # Mount fstab in init.{$device}.rc by mount_all command. Optional parameter
+@@ -602,6 +603,7 @@ on early-fs
+     start vold
+
+ on post-fs
++    write /metadata/rmx2061-early post-fs
+     exec - system system -- /system/bin/vdc checkpoint markBootAttempt
+
+     # Once everything is setup, no need to modify /.
+@@ -662,6 +664,9 @@ on post-fs
+     chmod 0700 /metadata/vold
+     mkdir /metadata/password_slots 0771 root system
+     mkdir /metadata/bootstat 0750 system log
++    rm /metadata/bootstat/rmx2061-events
++    write /metadata/bootstat/rmx2061-stage post-fs
++    write /metadata/rmx2061-early bootstat-directory-ready
+     mkdir /metadata/ota 0750 root system
+     mkdir /metadata/ota/snapshots 0750 root system
+     mkdir /metadata/watchdog 0770 root system
+@@ -683,6 +688,7 @@ on post-fs
+
+ on late-fs
+     # Ensure that tracefs has the correct permissions.
++    write /metadata/bootstat/rmx2061-stage late-fs
+     # This does not work correctly if it is called in post-fs.
+     chmod 0755 /sys/kernel/tracing
+     chmod 0755 /sys/kernel/debug/tracing
+@@ -705,6 +711,7 @@ on property:ro.product.cpu.abilist64=* && property:bootreceiver.enable=1
+     write /sys/kernel/tracing/instances/bootreceiver/events/error_report/error_report_end/enable 1
+
+ on post-fs-data
++    write /metadata/bootstat/rmx2061-stage prepare-checkpoint
+
+     # Start checkpoint before we touch data
+     exec - system system -- /system/bin/vdc checkpoint prepareCheckpoint
+@@ -716,7 +723,9 @@ on post-fs-data
+     restorecon /data
+
+     # Make sure we have the device encryption key.
++    write /metadata/bootstat/rmx2061-stage install-data-key
+     installkey /data
++    write /metadata/bootstat/rmx2061-stage post-data-key
+
+     # Start bootcharting as soon as possible after the data partition is
+     # mounted to collect more data.
+@@ -1002,7 +1011,9 @@ on post-fs-data
+     # needed first to relabel the directory from media_rw_data_file.
+     restorecon /data/media
+     start casefolding_remover
++    write /metadata/bootstat/rmx2061-stage wait-casefold
+     wait_for_prop ro.casefolding.adjusted 1
++    write /metadata/bootstat/rmx2061-stage casefold-ready
+
+
+     # A tmpfs directory, which will contain all apps and sdk sandbox CE and DE
+@@ -1068,10 +1079,13 @@ on post-fs-data
+     mount securityfs securityfs /sys/kernel/security rw
+     chown system /sys/kernel/security/safesetid/uid_allowlist_policy
+
++    write /metadata/bootstat/rmx2061-stage wait-apex
+     wait_for_prop apexd.status activated
++    write /metadata/bootstat/rmx2061-stage wait-keystore-module-hash
+     # Wait for KeyMints to receive APEX module info before starting code from updateable APEXes.
+     # This is to prevent APEX modules from interfering in module measurement.
+     wait_for_prop keystore.module_hash.sent true
++    write /metadata/bootstat/rmx2061-stage configure-apex
+     perform_apex_config
+
+     start system_aconfigd_socket_service
+@@ -1083,6 +1097,7 @@ on post-fs-data
+
+     exec_start derive_sdk
+
++    write /metadata/bootstat/rmx2061-stage initialize-user-zero
+     init_user0
+
+     # Set SELinux security contexts on upgrade or policy update.
+@@ -1090,12 +1105,14 @@ on post-fs-data
+
+     # Define and export *CLASSPATH variables
+     # Must start before 'odsign', as odsign depends on *CLASSPATH variables
++    write /metadata/bootstat/rmx2061-stage derive-classpath
+     exec_start derive_classpath
+     load_exports /data/system/environ/classpath
+
+     # Start ART's oneshot boot service to propagate boot experiment flags to
+     # dalvik.vm.*. This needs to be done before odsign since odrefresh uses and
+     # validates those properties against the signed cache-info.xml.
++    write /metadata/bootstat/rmx2061-stage art-boot
+     exec_start art_boot
+
+     # Start the on-device signing daemon, and wait for it to finish, to ensure
+@@ -1104,7 +1121,9 @@ on post-fs-data
+     start odsign
+
+     # Wait for odsign to be done with the key.
++    write /metadata/bootstat/rmx2061-stage wait-odsign-key
+     wait_for_prop odsign.key.done 1
++    write /metadata/bootstat/rmx2061-stage after-odsign-key
+
+     # Bump the boot level to 1000000000; this prevents further on-device signing.
+     # This is a special value that shuts down the thread which listens for
+@@ -1133,7 +1152,9 @@ on property:vold.checkpoint_committed=1
+ # It is recommended to put unnecessary data/ initialization from post-fs-data
+ # to start-zygote in device's init.rc to unblock zygote start.
+ on zygote-start
++    write /metadata/bootstat/rmx2061-stage wait-odsign-verification
+     wait_for_prop odsign.verification.done 1
++    write /metadata/bootstat/rmx2061-stage starting-zygote
+     start statsd
+     start zygote
+     start zygote_secondary
+@@ -1154,6 +1175,7 @@ on boot && property:suspend.disable_sync_on_suspend=true
+     write /sys/power/sync_on_suspend 0
+
+ on boot
++    write /metadata/bootstat/rmx2061-stage boot
+     # basic network init
+     ifup lo
+     hostname localhost
+@@ -1263,6 +1285,7 @@ on boot
+     class_start hal
+
+     class_start core
++    write /metadata/bootstat/rmx2061-stage core-started
+
+ on boot && property:ro.debuggable=1
+     write /dev/sys/fs/by-name/userdata/iostat_period_ms 1000
+@@ -1279,6 +1302,7 @@ on charger
+     class_start charger
+
+ on property:sys.boot_completed=1
++    write /metadata/bootstat/rmx2061-stage boot-completed
+     bootchart stop
+     # Setup per_boot directory so other .rc could start to use it on boot_completed
+     exec - system system -- /bin/rm -rf /data/per_boot

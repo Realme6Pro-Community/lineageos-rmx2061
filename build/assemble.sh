@@ -14,6 +14,11 @@ if [[ ! $build_jobs =~ ^[1-9][0-9]*$ ]]; then
 fi
 cd "${1:?Pass the synced source directory}"
 [[ -f .repo/manifest.xml && -f build/envsetup.sh && -d device/realme/RMX2061 ]] || exit 2
+if [[ ${TARGET_UNOFFICIAL_BUILD_ID:-} != BOOTDIAG ]] &&
+   grep -q 'rmx2061-stage\|rmx-boot-events' system/core/rootdir/init.rc system/core/bootstat/bootstat-debug.rc device/realme/sm7125-common/rootdir/etc/vendor/init.target.rc; then
+    echo 'Diagnostic init changes present; refusing to build an unmarked image.' >&2
+    exit 2
+fi
 mkdir -p "$HOME/results"
 if [[ ${USE_CCACHE:-} == 1 || ${USE_CCACHE:-} == true ]]; then
     CCACHE_EXEC=$(command -v ccache) || { echo 'ccache requested but not installed' >&2; exit 2; }
@@ -62,7 +67,16 @@ fi
 if [[ $mode == --vintf-only ]]; then exit 0; fi
 m -j"$build_jobs" bacon recoveryimage
 python3 "$kit/check-recovery.py" "$out/recovery.img"
-cp "$out"/lineage-*-RMX2061.zip "$out/recovery.img" "$HOME/results/"
+version=$(get_build_var LINEAGE_VERSION)
+[[ $version == 24.0-*-RMX2061 ]] || exit 1
+if [[ ${TARGET_UNOFFICIAL_BUILD_ID:-} == BOOTDIAG ]]; then
+    [[ $version == *-BOOTDIAG-RMX2061 ]] || exit 1
+    grep -q 'rmx2061-stage wait-apex' "$out/system/etc/init/hw/init.rc"
+    grep -q 'rmx2061-stage mounting-data' "$out/vendor/etc/init/hw/init.target.rc"
+    grep -q 'service rmx-boot-events ' "$out/system/etc/init/bootstat-debug.rc"
+    grep -aq 'rmx2061-events' "$out/system/bin/bootstat"
+fi
+cp "$out/lineage-$version.zip" "$out/recovery.img" "$HOME/results/"
 cp "$out/vendor/etc/fstab.default" "$HOME/results/compiled-fstab.default"
 cd "$HOME/results"
 sha256sum *.zip recovery.img manifest.xml *.patch compiled-fstab.default > SHA256SUMS
