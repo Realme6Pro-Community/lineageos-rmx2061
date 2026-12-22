@@ -1,0 +1,25 @@
+diff --git a/common.mk b/common.mk
+--- a/common.mk
++++ b/common.mk
+@@ -269,8 +269,7 @@
+     init.sm7125.rc
+
+-# Recovery 
+-PRODUCT_PACKAGES += \
+-    init.recovery.qcom.rc \
+-    init.recovery.usb.rc
++# Recovery init imports this path at the ramdisk root, not under system/etc.
++PRODUCT_COPY_FILES += \
++    $(LOCAL_PATH)/recovery/root/init.recovery.qcom.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.qcom.rc
+
+ # Vendor shell scripts
+diff --git a/recovery/root/init.recovery.qcom.rc b/recovery/root/init.recovery.qcom.rc
+--- a/recovery/root/init.recovery.qcom.rc
++++ b/recovery/root/init.recovery.qcom.rc
+@@ -29,5 +29,4 @@
+-import /init.recovery.usb.rc
+-
++# Keep the working Lineage recovery USB configuration.
+ on fs
+     wait /dev/block/platform/soc/${ro.boot.bootdevice}
+     symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice

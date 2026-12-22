@@ -26,7 +26,9 @@ fi
 for tree in RMX2061 sm7125-common; do
     path="device/realme/$tree"
     patches=("$kit/patches/$tree.patch")
-    if [[ $tree == sm7125-common ]]; then patches+=("$kit/patches/sm7125-vintf.patch"); fi
+    if [[ $tree == sm7125-common ]]; then
+        patches+=("$kit/patches/sm7125-vintf.patch" "$kit/patches/sm7125-recovery.patch")
+    fi
     for patch in "${patches[@]}"; do
         if ! git -C "$path" apply --reverse --check --quiet "$patch" 2>/dev/null; then
             git -C "$path" apply --check "$patch"

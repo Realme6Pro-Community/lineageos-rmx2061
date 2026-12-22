@@ -2,6 +2,8 @@
 
 Experimental Android 17 bring-up for the Qualcomm SM7125 (`atoll`) Realme 6 Pro. **Not a tested release.** A successful build alone does not establish that it boots, protects data or supports the phone's radios. This repository is for building, not flashing.
 
+**Build 03 recovery is not safe for installation.** It boots but lacks `/dev/block/bootdevice`. Recovery cannot access `misc`, `cache` or `userdata` through the configured paths, and the OTA needs the same alias. `build/patches/sm7125-recovery.patch` targets the missing init import. A new build and hardware validation are required.
+
 ## Reproduce the build
 
 Use a dedicated Ubuntu 24.04 x86-64 machine with at least 400 GiB free on a case-sensitive filesystem and preferably 64 GiB RAM. Use an unprivileged account with sudo for package installation only. `packages.sh` sets the disposable account's Git identity for `repo`. Choose a dedicated, writable build path. Run from this repository:
