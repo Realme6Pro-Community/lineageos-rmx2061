@@ -7,6 +7,11 @@ case ${2:-} in
     *) echo 'Expected a source directory and optional --vintf-only' >&2; exit 2 ;;
 esac
 mode=${2:-}
+build_jobs=${BUILD_JOBS:-12}
+if [[ ! $build_jobs =~ ^[1-9][0-9]*$ ]]; then
+    echo 'BUILD_JOBS must be a positive integer.' >&2
+    exit 2
+fi
 cd "${1:?Pass the synced source directory}"
 [[ -f .repo/manifest.xml && -f build/envsetup.sh && -d device/realme/RMX2061 ]] || exit 2
 mkdir -p "$HOME/results"
@@ -35,8 +40,9 @@ breakfast RMX2061 userdebug
 [[ $TARGET_PRODUCT == lineage_RMX2061 && $TARGET_BUILD_VARIANT == userdebug ]] || exit 2
 repo manifest -r -o "$HOME/results/manifest.xml"
 repo status > "$HOME/results/source-status.txt"
-m -j12 nothing
-m -j12 check-vintf-all
+echo "Build concurrency: $build_jobs jobs"
+m -j"$build_jobs" nothing
+m -j"$build_jobs" check-vintf-all
 vintf_log="$ANDROID_PRODUCT_OUT/obj/PACKAGING/check_vintf_all_intermediates/check_vintf_compatible.log"
 cp "$vintf_log" "$HOME/results/"
 if ! grep -q -- '--kernel ' "$vintf_log" || ! grep -q '<manifest .*target-level="7"' "$ANDROID_PRODUCT_OUT/vendor/etc/vintf/manifest.xml"; then
@@ -44,7 +50,7 @@ if ! grep -q -- '--kernel ' "$vintf_log" || ! grep -q '<manifest .*target-level=
     exit 1
 fi
 if [[ $mode == --vintf-only ]]; then exit 0; fi
-m -j12 bacon recoveryimage
+m -j"$build_jobs" bacon recoveryimage
 out="$ANDROID_PRODUCT_OUT"
 cp "$out"/lineage-*-RMX2061.zip "$out/recovery.img" "$HOME/results/"
 cp "$out/vendor/etc/fstab.default" "$HOME/results/compiled-fstab.default"
