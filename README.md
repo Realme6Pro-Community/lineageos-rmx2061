@@ -20,6 +20,17 @@ The [lock file](build/lineage-24.0.lock.xml) records all 1,247 repositories in t
 
 To replay a completed sync on a fresh Linux builder, use a separate copy of the pinned XML and run `bash build/sync.sh /mnt/lineage /absolute/path/to/manifest.xml` instead of the initial sync command. Use the corresponding kit revision. The lock includes the device projects. Do not install a second local manifest. This approach requires the upstream Git objects to remain available; it is not an offline platform mirror.
 
+**Known replay issue:** GitHub returned `not our ref` for the pinned `sm7125-common` device tree and `sm7125` kernel during the second sync. Keep trusted snapshots of those repositories. If those are the only missing objects, use the following from the source root, with the two original bare repositories under `$HOME/pinned/`. Verify the exact locked commits before continuing; do not substitute the current branch tips.
+
+```sh
+git -C device/realme/sm7125-common fetch --depth=1 --no-tags "file://$HOME/pinned/android_device_realme_sm7125-common.git" 1cf1e040622923dab9ad4a2ca88ad51926c3fcc4
+git -C kernel/realme/sm7125 fetch --depth=1 --no-tags "file://$HOME/pinned/android_kernel_realme_sm7125.git" 04ad0adf3c117161271f10bcfd1ad405e3a3cf0a
+repo sync -l -j8
+repo manifest -r -o "$HOME/results/manifest.xml"
+```
+
+Compare every project path and revision in the resulting manifest with `build/lineage-24.0.lock.xml` in this kit. Stop on any mismatch.
+
 The build selects `lineage_RMX2061` / `userdebug` via LineageOS `breakfast`, validates the build graph with `m nothing` and runs `m check-vintf-all` before attempting the OTA and recovery. For only the compatibility stage, use `bash build/assemble.sh /mnt/lineage --vintf-only` after sync. This still builds dependencies, including APEXes and kernel inputs. On success, run the normal assembly command in the same checkout to reuse that work. `~/results` holds the resolved manifest, source status, diffs and, if compilation succeeds, the ZIP, recovery, generated vendor fstab and checksums. Check the logs and the final artifacts separately.
 
 ## Local changes
