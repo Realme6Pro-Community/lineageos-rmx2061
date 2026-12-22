@@ -37,7 +37,7 @@ The build selects `lineage_RMX2061` / `userdebug` via LineageOS `breakfast`, val
 
 ## Local changes
 
-- `build/patches/sm7125-lights.patch`: label the actual AIDL lights executable with the upstream `hal_light_default_exec` type. Builds 06 and 07 packaged it as `vendor_file` because the old rule named the retired HIDL executable. This candidate still requires an image rebuild, inspection of the packaged SELinux label, and hardware testing.
+- `build/patches/sm7125-lights.patch`: label the actual AIDL lights executable with the upstream `hal_light_default_exec` type. Builds 06 and 07 packaged it as `vendor_file` because the old rule named the retired HIDL executable. Build 07's watchdog identified the main thread waiting for LightsService. Build 08's packaged vendor image has the corrected label; boot behavior is not yet tested.
 
 - `build/patches/sm7125-recovery.patch`: put the Qualcomm UFS alias script at the actual recovery init import path. Keep the working Lineage USB implementation. `bash build/assemble.sh /mnt/lineage --recovery-only` builds just recovery; `python3 build/check-recovery.py path/to/recovery.img` inspects the packaged ramdisk. The static check cannot confirm runtime mounts or a working USB connection.
 - `build/patches/RMX2061.patch`: select the LineageOS camera (Aperture). The optional Oplus camera bundle is absent from the device manifest.
