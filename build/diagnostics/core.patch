@@ -1,5 +1,5 @@
 diff --git a/bootstat/bootstat-debug.rc b/bootstat/bootstat-debug.rc
-index 6a00440..22fc680 100644
+index 6a00440..cb6d6e7 100644
 --- a/bootstat/bootstat-debug.rc
 +++ b/bootstat/bootstat-debug.rc
 @@ -5,3 +5,17 @@
@@ -15,13 +15,13 @@ index 6a00440..22fc680 100644
 +    oneshot
 +    timeout_period 300
 +
-+on post-fs && property:ro.debuggable=1 && property:ro.product.device=RMX2061
++on post-fs && property:ro.build.type=userdebug && property:ro.product.system.device=RMX2061
 +    start rmx-boot-events
 +
 +on property:sys.boot_completed=1
 +    stop rmx-boot-events
 diff --git a/bootstat/bootstat.cpp b/bootstat/bootstat.cpp
-index 4178a85..5325c13 100644
+index 4178a85..5fc731b 100644
 --- a/bootstat/bootstat.cpp
 +++ b/bootstat/bootstat.cpp
 @@ -19,6 +19,9 @@
@@ -119,8 +119,8 @@ index 4178a85..5325c13 100644
 
  int main(int argc, char** argv) {
 +  if (argc == 2 && std::string_view(argv[1]) == "--rmx-boot-events") {
-+    if (!android::base::GetBoolProperty("ro.debuggable", false) ||
-+        android::base::GetProperty("ro.product.device", "") != "RMX2061") return 1;
++    if (android::base::GetProperty("ro.build.type", "") != "userdebug" ||
++        android::base::GetProperty("ro.product.system.device", "") != "RMX2061") return 1;
 +    return RecordBootLabels();
 +  }
    android::base::InitLogging(argv);

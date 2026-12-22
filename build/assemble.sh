@@ -74,6 +74,11 @@ if [[ ${TARGET_UNOFFICIAL_BUILD_ID:-} == BOOTDIAG ]]; then
     grep -q 'rmx2061-stage wait-apex' "$out/system/etc/init/hw/init.rc"
     grep -q 'rmx2061-stage mounting-data' "$out/vendor/etc/init/hw/init.target.rc"
     grep -q 'service rmx-boot-events ' "$out/system/etc/init/bootstat-debug.rc"
+    grep -Fxq 'on post-fs && property:ro.build.type=userdebug && property:ro.product.system.device=RMX2061' "$out/system/etc/init/bootstat-debug.rc"
+    grep -Fxq 'ro.build.type=userdebug' "$out/system/build.prop"
+    grep -Fxq 'ro.product.system.device=RMX2061' "$out/system/build.prop"
+    grep -Fxq 'ro.adb.secure=1' "$out/system_ext/etc/build.prop"
+    grep -Fxq 'ro.secure=1' "$out/system/build.prop"
     grep -aq 'rmx2061-events' "$out/system/bin/bootstat"
 fi
 cp "$out/lineage-$version.zip" "$out/recovery.img" "$HOME/results/"
