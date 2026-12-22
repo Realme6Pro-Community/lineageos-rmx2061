@@ -38,7 +38,7 @@ index 6a00440..f6f98cb 100644
 +on property:sys.boot_completed=1
 +    stop rmx-boot-events
 diff --git a/bootstat/bootstat.cpp b/bootstat/bootstat.cpp
-index 4178a85..5fc731b 100644
+index 4178a85..d8017db 100644
 --- a/bootstat/bootstat.cpp
 +++ b/bootstat/bootstat.cpp
 @@ -19,6 +19,9 @@
@@ -51,12 +51,69 @@ index 4178a85..5fc731b 100644
  #include <sys/klog.h>
  #include <unistd.h>
 
-@@ -1547,9 +1550,91 @@ void PrintBootReasonEnum(const char* arg) {
+@@ -1547,9 +1550,152 @@ void PrintBootReasonEnum(const char* arg) {
    }
  }
 
-+// Persist only fixed, rate-limited labels. Never copy log text or event payloads
-+// into unencrypted metadata. Use existing bootstat permissions, not a root shell.
++// Persist fixed labels and bounded framework line numbers, never raw log text.
++// WatchdogDiagnostics emits one stack frame per line under the Watchdog tag.
++template <typename Emit>
++static void RecordSystemProgress(log_msg& msg, Emit emit) {
++  if (msg.id() != LOG_ID_SYSTEM || msg.entry.uid != 1000 || msg.entry.len < 4 || !msg.msg()) return;
++  std::string_view entry(msg.msg() + 1, msg.entry.len - 1);
++  auto split = entry.find('\0');
++  if (split == entry.npos) return;
++  auto tag = entry.substr(0, split);
++  auto body = entry.substr(split + 1);
++  body = body.substr(0, body.find('\0'));
++  if (tag == "SystemServerTiming") {
++    for (const char* step : {"StartWatchdog", "StartProtoLogConfigurationService", "InitializeProtoLog",
++                             "PlatformCompat", "StartFileIntegrityService", "StartInstaller",
++                             "DeviceIdentifiersPolicyService", "StartFeatureFlagsService",
++                             "UriGrantsManagerService", "StartPowerStatsService", "StartIStatsService",
++                             "MemtrackProxyService", "StartAccessCheckingService", "StartActivityManager",
++                             "StartDataLoaderManagerService", "StartIncrementalService", "StartPowerManager",
++                             "StartThermalManager", "InitPowerManagement", "StartRecoverySystemService",
++                             "StartLightsService", "StartDisplayOffloadService", "StartDisplayManager",
++                             "WaitForDisplay", "StartDomainVerificationService", "StartPackageManagerService"}) {
++      if (body == step) emit(step, 0);
++    }
++    return;
++  }
++  if (tag != "Watchdog") return;
++  if (body.find("WATCHDOG KILLING SYSTEM PROCESS") != body.npos) {
++    for (const char* thread : {"main thread", "monitor thread", "foreground thread", "ui thread",
++                               "i/o thread", "display thread", "animation thread", "Blocked in monitor",
++                               "Blocked in handler"}) {
++      if (body.find(thread) != body.npos) emit(thread, 0);
++    }
++  }
++  if (body.find("    at ") != 0) return;
++  for (const char* marker : {"BinderProxy.transactNative", "ServiceManager.waitForService",
++                             "Binder.blockUntilThreadAvailable", "Object.wait", "Thread.sleep",
++                             "Native Method", "SystemServiceManager.startService"}) {
++    if (body.find(marker) != body.npos) emit(marker, 0);
++  }
++  for (const char* file : {"SystemServer.java", "SystemServiceManager.java", "ActivityManagerService.java",
++                           "PowerManagerService.java", "ThermalManagerService.java", "LightsService.java",
++                           "DisplayManagerService.java", "PowerStatsService.java", "Installer.java",
++                           "PackageManagerService.java", "ServiceManager.java", "SystemSensorManager.java"}) {
++    const auto start = body.find('(');
++    if (start == body.npos) return;
++    auto location = body.substr(start + 1);
++    if (location.find(file) != 0) continue;
++    location.remove_prefix(strlen(file));
++    if (location.size() < 3 || location.size() > 8 || location.front() != ':' || location.back() != ')') return;
++    unsigned line = 0;
++    for (char c : location.substr(1, location.size() - 2)) {
++      if (c < '0' || c > '9') return;
++      line = line * 10 + (c - '0');
++    }
++    if (line) emit(file, line);
++    return;
++  }
++}
++
 +static const char* BootLabel(log_msg& msg) {
 +  const char* data = msg.msg();
 +  if (!data || msg.entry.uid >= 10000 || msg.entry.len < 4) return nullptr;
@@ -106,10 +163,16 @@ index 4178a85..5fc731b 100644
 +                O_NOFOLLOW, 0600);
 +  if (fd < 0) return 1;
 +  std::map<std::string_view, unsigned> counts;
-+  auto record = [&](const char* label) {
++  auto record = [&](const char* label, unsigned line = 0) {
++    if (counts[label] >= (line ? 12u : 3u)) return;
++    ++counts[label];
 +    timespec now{};
 +    clock_gettime(CLOCK_BOOTTIME, &now);
-+    dprintf(fd, "%lld %s\n", static_cast<long long>(now.tv_sec), label);
++    if (line) {
++      dprintf(fd, "%lld %s:%u\n", static_cast<long long>(now.tv_sec), label, line);
++    } else {
++      dprintf(fd, "%lld %s\n", static_cast<long long>(now.tv_sec), label);
++    }
 +    fdatasync(fd);
 +  };
 +  record("collector-start");
@@ -120,11 +183,9 @@ index 4178a85..5fc731b 100644
 +  }
 +  log_msg msg{};
 +  while (android_logger_list_read(logs, &msg) > 0) {
++    RecordSystemProgress(msg, record);
 +    const char* label = BootLabel(msg);
-+    if (label && counts[label] < 3) {
-+      ++counts[label];
-+      record(label);
-+    }
++    if (label) record(label);
 +  }
 +  record("reader-ended");
 +  android_logger_list_free(logs);
