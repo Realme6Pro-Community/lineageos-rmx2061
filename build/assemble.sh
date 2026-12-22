@@ -2,16 +2,24 @@
 # Standalone on the builder. No phone connection or flashing commands.
 set -eo pipefail
 kit=$(cd "$(dirname "$0")" && pwd)
+case ${2:-} in
+    ''|--vintf-only) ;;
+    *) echo 'Expected a source directory and optional --vintf-only' >&2; exit 2 ;;
+esac
+mode=${2:-}
 cd "${1:?Pass the synced source directory}"
 [[ -f .repo/manifest.xml && -f build/envsetup.sh && -d device/realme/RMX2061 ]] || exit 2
 mkdir -p "$HOME/results"
 for tree in RMX2061 sm7125-common; do
-    patch="$kit/patches/$tree.patch"
     path="device/realme/$tree"
-    if ! git -C "$path" apply --reverse --check --quiet "$patch" 2>/dev/null; then
-        git -C "$path" apply --check "$patch"
-        git -C "$path" apply "$patch"
-    fi
+    patches=("$kit/patches/$tree.patch")
+    if [[ $tree == sm7125-common ]]; then patches+=("$kit/patches/sm7125-vintf.patch"); fi
+    for patch in "${patches[@]}"; do
+        if ! git -C "$path" apply --reverse --check --quiet "$patch" 2>/dev/null; then
+            git -C "$path" apply --check "$patch"
+            git -C "$path" apply "$patch"
+        fi
+    done
     git -C "$path" diff --binary HEAD > "$HOME/results/$tree.patch"
 done
 source build/envsetup.sh
@@ -20,6 +28,14 @@ breakfast RMX2061 userdebug
 repo manifest -r -o "$HOME/results/manifest.xml"
 repo status > "$HOME/results/source-status.txt"
 m -j12 nothing
+m -j12 check-vintf-all
+vintf_log="$ANDROID_PRODUCT_OUT/obj/PACKAGING/check_vintf_all_intermediates/check_vintf_compatible.log"
+cp "$vintf_log" "$HOME/results/"
+if ! grep -q -- '--kernel ' "$vintf_log" || ! grep -q '<manifest .*target-level="7"' "$ANDROID_PRODUCT_OUT/vendor/etc/vintf/manifest.xml"; then
+    echo 'Expected a level-7 device manifest and a VINTF check with kernel inputs.' >&2
+    exit 1
+fi
+if [[ $mode == --vintf-only ]]; then exit 0; fi
 m -j12 bacon recoveryimage
 out="$ANDROID_PRODUCT_OUT"
 cp "$out"/lineage-*-RMX2061.zip "$out/recovery.img" "$HOME/results/"

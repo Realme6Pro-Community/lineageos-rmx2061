@@ -1,0 +1,22 @@
+diff --git a/manifest.xml b/manifest.xml
+--- a/manifest.xml
++++ b/manifest.xml
+@@ -1,4 +1,4 @@
+-<manifest version="2.0" type="device" target-level="6">
++<manifest version="2.0" type="device" target-level="7">
+     <!-- Android 17 carries 4.14 kernel requirements at kernel FCM 7. -->
+     <kernel target-level="7" />
+     <hal format="hidl">
+diff --git a/common.mk b/common.mk
+--- a/common.mk
++++ b/common.mk
+@@ -47,7 +47,6 @@
+ PRODUCT_SHIPPING_API_LEVEL := 29
+
+-# 4.14 kernel predates CC_IS_CLANG/LD_IS_LLD/AS_IS_LLVM Kconfig symbols, so it
+-# cannot satisfy FCM kernel-requirement config checks at higher matrix levels.
+-PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
++# The pinned atoll kernel exports compiler and linker identity via init/Kconfig.
++PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := true
+
+ # Audio

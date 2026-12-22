@@ -16,12 +16,13 @@ The [lock file](build/lineage-24.0.lock.xml) records all 1,247 repositories in t
 
 To replay a completed sync on a fresh Linux builder, use a separate copy of the pinned XML and run `bash build/sync.sh /mnt/lineage /absolute/path/to/manifest.xml` instead of the initial sync command. Use the corresponding kit revision. The lock includes the device projects. Do not install a second local manifest. This approach requires the upstream Git objects to remain available; it is not an offline platform mirror.
 
-The build selects `lineage_RMX2061` / `userdebug` via LineageOS `breakfast`, validates the build graph with `m nothing`, then builds the OTA and recovery. `~/results` holds the resolved manifest, source status, diffs and, if compilation succeeds, the ZIP, recovery, generated vendor fstab and checksums. Check the logs and the final artifacts separately.
+The build selects `lineage_RMX2061` / `userdebug` via LineageOS `breakfast`, validates the build graph with `m nothing` and runs `m check-vintf-all` before attempting the OTA and recovery. For only the compatibility stage, use `bash build/assemble.sh /mnt/lineage --vintf-only` after sync. This still builds dependencies, including APEXes and kernel inputs. On success, run the normal assembly command in the same checkout to reuse that work. `~/results` holds the resolved manifest, source status, diffs and, if compilation succeeds, the ZIP, recovery, generated vendor fstab and checksums. Check the logs and the final artifacts separately.
 
 ## Local changes
 
 - `build/patches/RMX2061.patch`: select the LineageOS camera (Aperture). The optional Oplus camera bundle is absent from the device manifest.
 - `build/patches/sm7125-common.patch`: request file and metadata encryption on `/data` using the policy reported by the working RMX2061 PixelExperience Plus 13 installation. The upstream common tree requests `inlinecrypt` alone. The kernel defconfig has F2FS encryption and dm-default-key support; **runtime support on Android 17 is unverified**. Verify the compiled fstab, key handling and credential-protected data after a clean install on a test device. Do not reuse an encrypted data partition across ROMs.
+- `build/patches/sm7125-vintf.patch`: candidate for the first build's missing framework compatibility matrix (FCM) level 6. Target device FCM 7, the earliest level supplied by this Android 17 tree. Keep kernel FCM 7 and shipping API 29, and re-enable kernel requirements in compatibility checks. The original 4.14.357 build contains the Clang, LLD and LLVM assembler configuration symbols the device tree assumed were missing. This change still needs the official VINTF check and hardware testing.
 
 ## Before distributing anything
 
