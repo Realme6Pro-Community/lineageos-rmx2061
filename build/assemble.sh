@@ -3,8 +3,8 @@
 set -eo pipefail
 kit=$(cd "$(dirname "$0")" && pwd)
 case ${2:-} in
-    ''|--vintf-only) ;;
-    *) echo 'Expected a source directory and optional --vintf-only' >&2; exit 2 ;;
+    ''|--vintf-only|--recovery-only) ;;
+    *) echo 'Expected a source directory and optional --vintf-only or --recovery-only' >&2; exit 2 ;;
 esac
 mode=${2:-}
 build_jobs=${BUILD_JOBS:-12}
@@ -44,6 +44,14 @@ repo manifest -r -o "$HOME/results/manifest.xml"
 repo status > "$HOME/results/source-status.txt"
 echo "Build concurrency: $build_jobs jobs"
 m -j"$build_jobs" nothing
+out="$ANDROID_PRODUCT_OUT"
+if [[ $mode == --recovery-only ]]; then
+    m -j"$build_jobs" recoveryimage
+    python3 "$kit/check-recovery.py" "$out/recovery.img"
+    cp "$out/recovery.img" "$HOME/results/"
+    (cd "$HOME/results" && sha256sum recovery.img manifest.xml *.patch > recovery.sha256)
+    exit 0
+fi
 m -j"$build_jobs" check-vintf-all
 vintf_log="$ANDROID_PRODUCT_OUT/obj/PACKAGING/check_vintf_all_intermediates/check_vintf_compatible.log"
 cp "$vintf_log" "$HOME/results/"
@@ -53,7 +61,7 @@ if ! grep -q -- '--kernel ' "$vintf_log" || ! grep -q '<manifest .*target-level=
 fi
 if [[ $mode == --vintf-only ]]; then exit 0; fi
 m -j"$build_jobs" bacon recoveryimage
-out="$ANDROID_PRODUCT_OUT"
+python3 "$kit/check-recovery.py" "$out/recovery.img"
 cp "$out"/lineage-*-RMX2061.zip "$out/recovery.img" "$HOME/results/"
 cp "$out/vendor/etc/fstab.default" "$HOME/results/compiled-fstab.default"
 cd "$HOME/results"
