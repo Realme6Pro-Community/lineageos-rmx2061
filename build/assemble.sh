@@ -10,6 +10,14 @@ mode=${2:-}
 cd "${1:?Pass the synced source directory}"
 [[ -f .repo/manifest.xml && -f build/envsetup.sh && -d device/realme/RMX2061 ]] || exit 2
 mkdir -p "$HOME/results"
+if [[ ${USE_CCACHE:-} == 1 || ${USE_CCACHE:-} == true ]]; then
+    CCACHE_EXEC=$(command -v ccache) || { echo 'ccache requested but not installed' >&2; exit 2; }
+    export CCACHE_EXEC CC_WRAPPER="$CCACHE_EXEC" CXX_WRAPPER="$CCACHE_EXEC"
+    export CCACHE_DIR="${CCACHE_DIR:-$HOME/.cache/ccache}" CCACHE_COMPILERCHECK=content
+    mkdir -p "$CCACHE_DIR"
+    "$CCACHE_EXEC" --show-stats > "$HOME/results/ccache-before.txt"
+    trap '"$CCACHE_EXEC" --show-stats > "$HOME/results/ccache-after.txt" || true' EXIT
+fi
 for tree in RMX2061 sm7125-common; do
     path="device/realme/$tree"
     patches=("$kit/patches/$tree.patch")
