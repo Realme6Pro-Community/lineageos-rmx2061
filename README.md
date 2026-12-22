@@ -12,7 +12,7 @@ bash build/sync.sh /mnt/lineage "$PWD/build/lineage-24.0.lock.xml"
 bash build/assemble.sh /mnt/lineage
 ```
 
-Optional C/C++ cache: on the dedicated builder, set a size limit with `ccache -M 32G`, then use `USE_CCACHE=1 bash build/assemble.sh /mnt/lineage`. The default cache directory is `$HOME/.cache/ccache`; keep it on a persistent volume. The script saves before/after cache statistics in `~/results`. The first compilation starts cold. Use the same settings for compatibility-only and full builds.
+Optional C/C++ cache: first `export CCACHE_DIR="$HOME/.cache/ccache"`, then run `ccache -M 32G` and verify `ccache -k max_size` in that same environment. Explicitly setting `CCACHE_DIR` can change which configuration file ccache reads. Use `USE_CCACHE=1 bash build/assemble.sh /mnt/lineage`. Keep the cache on a persistent volume. The script saves before/after cache statistics in `~/results`. Use the same settings for compatibility-only and full builds.
 
 Set `BUILD_JOBS` to tune build concurrency (default 12). For example, on a 64-core machine with 128 GiB RAM, start with `BUILD_JOBS=48 USE_CCACHE=1 bash build/assemble.sh /mnt/lineage`. Monitor memory pressure before increasing it. The same limit applies to the graph check, VINTF check and packaging.
 
@@ -37,7 +37,7 @@ The build selects `lineage_RMX2061` / `userdebug` via LineageOS `breakfast`, val
 
 - `build/patches/RMX2061.patch`: select the LineageOS camera (Aperture). The optional Oplus camera bundle is absent from the device manifest.
 - `build/patches/sm7125-common.patch`: request file and metadata encryption on `/data` using the policy reported by the working RMX2061 PixelExperience Plus 13 installation. The upstream common tree requests `inlinecrypt` alone. The kernel defconfig has F2FS encryption and dm-default-key support; **runtime support on Android 17 is unverified**. Verify the compiled fstab, key handling and credential-protected data after a clean install on a test device. Do not reuse an encrypted data partition across ROMs.
-- `build/patches/sm7125-vintf.patch`: candidate for the first build's missing framework compatibility matrix (FCM) level 6. Target device FCM 7, the earliest level supplied by this Android 17 tree. Keep kernel FCM 7 and shipping API 29, and re-enable kernel requirements in compatibility checks. The original 4.14.357 build contains the Clang, LLD and LLVM assembler configuration symbols the device tree assumed were missing. This change still needs the official VINTF check and hardware testing.
+- `build/patches/sm7125-vintf.patch`: target device FCM 7, the earliest level supplied by this Android 17 tree. Let the kernel level be inferred: `assemble_vintf` rejects an explicit kernel level at device level 7. Keep shipping API 29 and re-enable kernel requirements in compatibility checks. The original 4.14.357 build contains the Clang, LLD and LLVM assembler configuration symbols the device tree assumed were missing. Manifest assembly passed; full VINTF and hardware checks are pending.
 
 ## Before distributing anything
 

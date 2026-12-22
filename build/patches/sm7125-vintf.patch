@@ -1,11 +1,11 @@
 diff --git a/manifest.xml b/manifest.xml
 --- a/manifest.xml
 +++ b/manifest.xml
-@@ -1,4 +1,4 @@
+@@ -1,4 +1,2 @@
 -<manifest version="2.0" type="device" target-level="6">
+-    <!-- Android 17 carries 4.14 kernel requirements at kernel FCM 7. -->
+-    <kernel target-level="7" />
 +<manifest version="2.0" type="device" target-level="7">
-     <!-- Android 17 carries 4.14 kernel requirements at kernel FCM 7. -->
-     <kernel target-level="7" />
      <hal format="hidl">
 diff --git a/common.mk b/common.mk
 --- a/common.mk
