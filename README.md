@@ -37,6 +37,8 @@ The build selects `lineage_RMX2061` / `userdebug` via LineageOS `breakfast`, val
 
 ## Local changes
 
+- `build/patches/sm7125-lights.patch`: label the actual AIDL lights executable with the upstream `hal_light_default_exec` type. Builds 06 and 07 packaged it as `vendor_file` because the old rule named the retired HIDL executable. This candidate still requires an image rebuild, inspection of the packaged SELinux label, and hardware testing.
+
 - `build/patches/sm7125-recovery.patch`: put the Qualcomm UFS alias script at the actual recovery init import path. Keep the working Lineage USB implementation. `bash build/assemble.sh /mnt/lineage --recovery-only` builds just recovery; `python3 build/check-recovery.py path/to/recovery.img` inspects the packaged ramdisk. The static check cannot confirm runtime mounts or a working USB connection.
 - `build/patches/RMX2061.patch`: select the LineageOS camera (Aperture). The optional Oplus camera bundle is absent from the device manifest.
 - `build/patches/sm7125-common.patch`: request file and metadata encryption on `/data` using the policy reported by the working RMX2061 PixelExperience Plus 13 installation. The upstream common tree requests `inlinecrypt` alone. The kernel defconfig has F2FS encryption and dm-default-key support; **runtime support on Android 17 is unverified**. Verify the compiled fstab, key handling and credential-protected data after a clean install on a test device. Do not reuse an encrypted data partition across ROMs.
