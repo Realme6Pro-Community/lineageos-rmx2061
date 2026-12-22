@@ -1,8 +1,8 @@
 diff --git a/bootstat/bootstat-debug.rc b/bootstat/bootstat-debug.rc
-index 6a00440..cb6d6e7 100644
+index 6a00440..f6f98cb 100644
 --- a/bootstat/bootstat-debug.rc
 +++ b/bootstat/bootstat-debug.rc
-@@ -5,3 +5,17 @@
+@@ -5,3 +5,34 @@
  # to bootloader boot reason to allow test to inject reasons
  on property:persist.test.boot.reason=*
      setprop ro.boot.bootreason ${persist.test.boot.reason}
@@ -15,8 +15,25 @@ index 6a00440..cb6d6e7 100644
 +    oneshot
 +    timeout_period 300
 +
-+on post-fs && property:ro.build.type=userdebug && property:ro.product.system.device=RMX2061
++# bootstat needs libstatssocket from the statsd APEX, not present at post-fs.
++on zygote-start && property:ro.build.type=userdebug && property:ro.product.system.device=RMX2061
++    write /metadata/bootstat/rmx2061-collector requested
 +    start rmx-boot-events
++
++on property:init.svc.rmx-boot-events=*
++    write /metadata/bootstat/rmx2061-collector ${init.svc.rmx-boot-events}
++
++on property:init.svc.zygote=*
++    write /metadata/bootstat/rmx2061-zygote ${init.svc.zygote}
++
++on property:init.svc.zygote=restarting
++    write /metadata/bootstat/rmx2061-zygote-restarted yes
++
++on property:init.svc.surfaceflinger=restarting
++    write /metadata/bootstat/rmx2061-display-restarted yes
++
++on property:service.bootanim.exit=1
++    write /metadata/bootstat/rmx2061-animation-exit requested
 +
 +on property:sys.boot_completed=1
 +    stop rmx-boot-events
@@ -127,7 +144,7 @@ index 4178a85..5fc731b 100644
 
    const std::string cmd_line = GetCommandLine(argc, argv);
 diff --git a/rootdir/init.rc b/rootdir/init.rc
-index 56024b9..f68c7ed 100644
+index 56024b9..bdcee5f 100644
 --- a/rootdir/init.rc
 +++ b/rootdir/init.rc
 @@ -565,6 +565,7 @@ on firmware_mounts_complete
@@ -146,17 +163,22 @@ index 56024b9..f68c7ed 100644
      exec - system system -- /system/bin/vdc checkpoint markBootAttempt
 
      # Once everything is setup, no need to modify /.
-@@ -662,6 +664,9 @@ on post-fs
+@@ -662,6 +664,14 @@ on post-fs
      chmod 0700 /metadata/vold
      mkdir /metadata/password_slots 0771 root system
      mkdir /metadata/bootstat 0750 system log
 +    rm /metadata/bootstat/rmx2061-events
++    write /metadata/bootstat/rmx2061-collector not-requested
++    write /metadata/bootstat/rmx2061-zygote unknown
++    write /metadata/bootstat/rmx2061-zygote-restarted no
++    write /metadata/bootstat/rmx2061-display-restarted no
++    write /metadata/bootstat/rmx2061-animation-exit no
 +    write /metadata/bootstat/rmx2061-stage post-fs
 +    write /metadata/rmx2061-early bootstat-directory-ready
      mkdir /metadata/ota 0750 root system
      mkdir /metadata/ota/snapshots 0750 root system
      mkdir /metadata/watchdog 0770 root system
-@@ -683,6 +688,7 @@ on post-fs
+@@ -683,6 +693,7 @@ on post-fs
 
  on late-fs
      # Ensure that tracefs has the correct permissions.
@@ -164,7 +186,7 @@ index 56024b9..f68c7ed 100644
      # This does not work correctly if it is called in post-fs.
      chmod 0755 /sys/kernel/tracing
      chmod 0755 /sys/kernel/debug/tracing
-@@ -705,6 +711,7 @@ on property:ro.product.cpu.abilist64=* && property:bootreceiver.enable=1
+@@ -705,6 +716,7 @@ on property:ro.product.cpu.abilist64=* && property:bootreceiver.enable=1
      write /sys/kernel/tracing/instances/bootreceiver/events/error_report/error_report_end/enable 1
 
  on post-fs-data
@@ -172,7 +194,7 @@ index 56024b9..f68c7ed 100644
 
      # Start checkpoint before we touch data
      exec - system system -- /system/bin/vdc checkpoint prepareCheckpoint
-@@ -716,7 +723,9 @@ on post-fs-data
+@@ -716,7 +728,9 @@ on post-fs-data
      restorecon /data
 
      # Make sure we have the device encryption key.
@@ -182,7 +204,7 @@ index 56024b9..f68c7ed 100644
 
      # Start bootcharting as soon as possible after the data partition is
      # mounted to collect more data.
-@@ -1002,7 +1011,9 @@ on post-fs-data
+@@ -1002,7 +1016,9 @@ on post-fs-data
      # needed first to relabel the directory from media_rw_data_file.
      restorecon /data/media
      start casefolding_remover
@@ -192,7 +214,7 @@ index 56024b9..f68c7ed 100644
 
 
      # A tmpfs directory, which will contain all apps and sdk sandbox CE and DE
-@@ -1068,10 +1079,13 @@ on post-fs-data
+@@ -1068,10 +1084,13 @@ on post-fs-data
      mount securityfs securityfs /sys/kernel/security rw
      chown system /sys/kernel/security/safesetid/uid_allowlist_policy
 
@@ -206,7 +228,7 @@ index 56024b9..f68c7ed 100644
      perform_apex_config
 
      start system_aconfigd_socket_service
-@@ -1083,6 +1097,7 @@ on post-fs-data
+@@ -1083,6 +1102,7 @@ on post-fs-data
 
      exec_start derive_sdk
 
@@ -214,7 +236,7 @@ index 56024b9..f68c7ed 100644
      init_user0
 
      # Set SELinux security contexts on upgrade or policy update.
-@@ -1090,12 +1105,14 @@ on post-fs-data
+@@ -1090,12 +1110,14 @@ on post-fs-data
 
      # Define and export *CLASSPATH variables
      # Must start before 'odsign', as odsign depends on *CLASSPATH variables
@@ -229,7 +251,7 @@ index 56024b9..f68c7ed 100644
      exec_start art_boot
 
      # Start the on-device signing daemon, and wait for it to finish, to ensure
-@@ -1104,7 +1121,9 @@ on post-fs-data
+@@ -1104,7 +1126,9 @@ on post-fs-data
      start odsign
 
      # Wait for odsign to be done with the key.
@@ -239,7 +261,7 @@ index 56024b9..f68c7ed 100644
 
      # Bump the boot level to 1000000000; this prevents further on-device signing.
      # This is a special value that shuts down the thread which listens for
-@@ -1133,7 +1152,9 @@ on property:vold.checkpoint_committed=1
+@@ -1133,7 +1157,9 @@ on property:vold.checkpoint_committed=1
  # It is recommended to put unnecessary data/ initialization from post-fs-data
  # to start-zygote in device's init.rc to unblock zygote start.
  on zygote-start
@@ -249,7 +271,7 @@ index 56024b9..f68c7ed 100644
      start statsd
      start zygote
      start zygote_secondary
-@@ -1154,6 +1175,7 @@ on boot && property:suspend.disable_sync_on_suspend=true
+@@ -1154,6 +1180,7 @@ on boot && property:suspend.disable_sync_on_suspend=true
      write /sys/power/sync_on_suspend 0
 
  on boot
@@ -257,15 +279,16 @@ index 56024b9..f68c7ed 100644
      # basic network init
      ifup lo
      hostname localhost
-@@ -1263,6 +1285,7 @@ on boot
+@@ -1263,6 +1290,8 @@ on boot
      class_start hal
 
      class_start core
++    write /metadata/bootstat/rmx2061-core-state "zygote=${init.svc.zygote:-unknown} surfaceflinger=${init.svc.surfaceflinger:-unknown} bootanim=${init.svc.bootanim:-unknown} collector=${init.svc.rmx-boot-events:-unknown}"
 +    write /metadata/bootstat/rmx2061-stage core-started
 
  on boot && property:ro.debuggable=1
      write /dev/sys/fs/by-name/userdata/iostat_period_ms 1000
-@@ -1279,6 +1302,7 @@ on charger
+@@ -1279,6 +1308,7 @@ on charger
      class_start charger
 
  on property:sys.boot_completed=1

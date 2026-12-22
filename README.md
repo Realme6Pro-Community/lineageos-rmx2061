@@ -48,10 +48,12 @@ Run `BUILD_JOBS=16 USE_CCACHE=1 bash build/diagnostic.sh /mnt/lineage` on a sync
 
 The last init stage is written to `/metadata/bootstat/rmx2061-stage`; `/metadata/rmx2061-early` tracks earlier progress. The bootstat extension records only fixed labels for selected framework milestones, error categories and crashes, at most three occurrences per label. Times are seconds since boot at collection, not original message timestamps. The collector is stopped at boot completion or after 300 seconds. It does not save raw messages, change SELinux policy, enable Android ADB, or alter encryption. These files are outside encrypted userdata. Read them after a single boot attempt, before starting another normal boot. They are overwritten on subsequent attempts if their respective stages run. Missing files are not evidence that a particular subsystem failed.
 
+Build 05 reached `core-started` but the event file was absent. The next diagnostic patch starts the collector at `zygote-start`, after APEX activation, and adds init-owned service-state markers independent of the collector. These record attempts and transitions, not successful framework startup.
+
 In recovery with ADB enabled, check that `/metadata` is not already mounted. If unmounted, the following reads just the diagnostic markers from the dedicated ext4 metadata partition without replaying the journal:
 
 ```sh
-adb -d shell 'set -e; test "$(getprop ro.bootmode)" = recovery; test "$(getprop ro.product.device)" = RMX2061; mkdir -p /tmp/rmx-diag; mount -t ext4 -o ro,noload /dev/block/by-name/metadata /tmp/rmx-diag; trap "umount /tmp/rmx-diag" EXIT; for f in /tmp/rmx-diag/rmx2061-early /tmp/rmx-diag/bootstat/rmx2061-stage /tmp/rmx-diag/bootstat/rmx2061-events; do echo "$f"; if test -f "$f"; then cat "$f"; echo; else echo absent; fi; done'
+adb -d shell 'set -e; test "$(getprop ro.bootmode)" = recovery; test "$(getprop ro.product.device)" = RMX2061; mkdir -p /tmp/rmx-diag; mount -t ext4 -o ro,noload /dev/block/by-name/metadata /tmp/rmx-diag; trap "umount /tmp/rmx-diag" EXIT; for f in /tmp/rmx-diag/rmx2061-early /tmp/rmx-diag/bootstat/rmx2061-*; do echo "$f"; if test -f "$f" && ! test -L "$f"; then head -c 8192 "$f"; echo; else echo absent; fi; done'
 ```
 
 ## Before distributing anything
