@@ -2,7 +2,7 @@
 
 Experimental Android 17 bring-up for the Qualcomm SM7125 (`atoll`) Realme 6 Pro. **Not a tested release.** A successful build alone does not establish that it boots, protects data or supports the phone's radios. This repository is for building, not flashing.
 
-**Build 03 recovery is not safe for installation.** It boots but lacks `/dev/block/bootdevice`. Recovery cannot access `misc`, `cache` or `userdata` through the configured paths, and the OTA needs the same alias. `build/patches/sm7125-recovery.patch` targets the missing init import. A new build and hardware validation are required.
+**Do not use Build 03 recovery.** It lacks `/dev/block/bootdevice`. Build 04 fixes the missing init import. On the RMX2061 the corrected recovery automatically created the link, mounted cache, cleared the boot request, exposed USB sideload and rebooted to the existing OS. This only validates recovery; the ROM has not been installed.
 
 ## Reproduce the build
 
@@ -37,6 +37,7 @@ The build selects `lineage_RMX2061` / `userdebug` via LineageOS `breakfast`, val
 
 ## Local changes
 
+- `build/patches/sm7125-recovery.patch`: put the Qualcomm UFS alias script at the actual recovery init import path. Keep the working Lineage USB implementation. `bash build/assemble.sh /mnt/lineage --recovery-only` builds just recovery; `python3 build/check-recovery.py path/to/recovery.img` inspects the packaged ramdisk. The static check cannot confirm runtime mounts or a working USB connection.
 - `build/patches/RMX2061.patch`: select the LineageOS camera (Aperture). The optional Oplus camera bundle is absent from the device manifest.
 - `build/patches/sm7125-common.patch`: request file and metadata encryption on `/data` using the policy reported by the working RMX2061 PixelExperience Plus 13 installation. The upstream common tree requests `inlinecrypt` alone. The kernel defconfig has F2FS encryption and dm-default-key support; **runtime support on Android 17 is unverified**. Verify the compiled fstab, key handling and credential-protected data after a clean install on a test device. Do not reuse an encrypted data partition across ROMs.
 - `build/patches/sm7125-vintf.patch`: target device FCM 7, the earliest level supplied by this Android 17 tree. Let the kernel level be inferred: `assemble_vintf` rejects an explicit kernel level at device level 7. Keep shipping API 29 and re-enable kernel requirements in compatibility checks. The original 4.14.357 build contains the Clang, LLD and LLVM assembler configuration symbols the device tree assumed were missing. Build 03 passed `check-vintf-all` and OTA packaging with the NFC ODM SKU logged. A separate empty-SKU `checkvintf` run passed too. Hardware tests are pending.
