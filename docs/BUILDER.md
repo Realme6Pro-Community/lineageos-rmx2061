@@ -1,6 +1,6 @@
 # Build and sign on a trusted VM
 
-Run `python3 scripts/builder.py --help` on the Mac. Use the same SSH alias for any replacement Linux x86-64 VM. The kit does not provision a cloud account, start or stop a VM, create keys, access a vault, flash a phone or publish a release.
+Run `python3 scripts/builder.py --help` on the Mac. Use the same SSH alias for any replacement Linux x86-64 VM. The builder command does not provision a cloud account, start or stop a VM, create keys, access a vault, flash a phone or publish a release. See [local key management](KEYS.md) for the disposable rehearsal and encrypted backup.
 
 **Rehearsal required.** The transport and signing stages have been tested locally with fixtures. Use disposable signing material for the first complete Android run. Review the [release gates](RELEASING.md) before using permanent keys.
 
@@ -48,12 +48,14 @@ python3 scripts/builder.py "$VM" prepare "$RUN" "$NEW_REVIEW" --reuse "$REVIEW"
 
 ## Sign and retrieve a private candidate
 
-`KEYS` is a local directory outside Git (mode `0700`). Use a dedicated directory containing only the approved key set. The current runner needs noninteractive, unlocked files: `<alias>.pk8` and `<alias>.x509.pem` for Android certificates, `<alias>.pem` for APEX payloads and partition keys. Private files must be owner-only. Keep the archival copy encrypted. The script never needs a vault password or the backup archive. `OUTPUT` must be a new local directory with an existing parent.
+Activate the [local key environment](KEYS.md#local-rehearsal-without-a-builder). `ARCHIVE` is the encrypted file on the Mac. `OUTPUT` must be a new local directory with an existing parent. The local prompt accepts the archive passphrase. The VM receives neither that passphrase nor the archive.
 
 ```sh
-python3 scripts/builder.py "$VM" sign "$RUN" "$REVIEW" \
-    --keys "$KEYS" --output "$OUTPUT" --trust-builder
+python scripts/builder.py "$VM" sign "$RUN" "$REVIEW" \
+    --archive "$ARCHIVE" --output "$OUTPUT" --trust-builder
 ```
+
+Alternatively use `--keys "$KEYS"` with an unlocked directory outside Git (mode `0700`): `<alias>.pk8` and `<alias>.x509.pem` for Android certificates, `<alias>.pem` for APEX payloads and partition keys. Private files must be owner-only and readable noninteractively.
 
 **Trust boundary:** This command gives the VM access to the signing keys for the duration of the operation. The host administrator, software running with the same privileges, or a compromised build tool could copy them. Review the builder, tool archive and device-specific code before granting access. Use the [offline route](SIGNING.md) if this exposure is unacceptable.
 

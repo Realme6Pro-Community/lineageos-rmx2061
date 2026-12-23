@@ -8,16 +8,17 @@ import os
 from pathlib import Path
 import re
 import shlex
-import stat
+import resource
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
 
+from keyset import check_keys, load_directory, outside, review_map, unlock
 from manifest import ROOT
-from sign_on_builder import MAX_KEY, MAX_REVIEW
-from signing import digest, key_files, plan, policy_blockers, properties, read, require, slots, unique
-from verify_ota_trust import ANDROID_TEST_CERT, der, verify
+from sign_on_builder import MAX_REVIEW
+from signing import digest, policy_blockers, properties, read, require, slots, unique
+from verify_ota_trust import der, verify
 
 
 def git(*args):
@@ -37,7 +38,7 @@ def deploy(host, kit, revision):
     for path in filter(None, paths):
         require(not re.search(r'(^|/)(keys|\.local|artifacts|results|signing-inputs|recovery-kit)/|'
                               r'(^|/)(\.env(\..*)?|signing-review.json|signing-plan.json|inventory.json)$|'
-                              r'\.(pem|pk8|key|jks|p12|pfx|zip|img|bin|der|p8|keystore|pkcs12|bundle|tar|gz)$',
+                              r'\.(age|pem|pk8|key|jks|p12|pfx|zip|img|bin|der|p8|keystore|pkcs12|bundle|tar|gz)$',
                               path, re.I), 'Refusing to deploy a tree containing private or binary files')
     objects = revision.encode() + b'\n' + git('rev-list', '--objects', '--no-object-names', revision + '^{tree}')
     pack = subprocess.check_output(['git', '-C', ROOT, 'pack-objects', '--stdout'], input=objects)
@@ -56,12 +57,6 @@ test -z "$(git status --porcelain)"
     print(f'Deployed {revision} to {host}:{kit}')
 
 
-def outside(path):
-    path = path.expanduser().resolve()
-    require(path != ROOT and ROOT not in path.parents, 'Keep review, keys and outputs outside the kit')
-    return path
-
-
 def message(stream):
     line = stream.readline(MAX_REVIEW + 1)
     require(len(line) <= MAX_REVIEW and line.endswith(b'\n'), 'Incomplete builder response')
@@ -70,10 +65,7 @@ def message(stream):
 
 def local_plan(reviewed, revision):
     require(reviewed['kit_revision'] == revision, 'Use the kit revision that produced this export')
-    expected = dict(reviewed, review=slots(reviewed['target']))
-    commands = plan(expected, reviewed)
-    require(not commands['policy_blockers'], 'Signing blocked: ' + ', '.join(commands['policy_blockers']))
-    return commands
+    return review_map(reviewed)
 
 
 def prepare(response, revision, review_path, reuse=None):
@@ -95,44 +87,6 @@ def prepare(response, revision, review_path, reuse=None):
         json.dump(response, f, indent=2, sort_keys=True)
         f.write('\n')
     print('Review build', response['target']['incremental'], 'and input hashes in', review_path)
-
-
-def load_file(directory, name):
-    with os.fdopen(os.open(directory / name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as f:
-        st = os.fstat(f.fileno())
-        require(stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid() and 0 < st.st_size <= MAX_KEY,
-                f'Expected a regular user-owned file: {name}')
-        if not name.endswith('.x509.pem'):
-            require(not st.st_mode & 0o077, f'Private file must be owner-only: {name}')
-        data = f.read(MAX_KEY + 1)
-        require(len(data) == st.st_size, 'Key file changed during read')
-        return data
-
-
-def check_keys(files):
-    """Validate the noninteractive keys locally. Only public output is captured."""
-    def public(name, *args):
-        result = subprocess.run(['openssl', *args], input=files[name], stdout=subprocess.PIPE,
-                                stderr=subprocess.DEVNULL, timeout=20)
-        require(result.returncode == 0 and result.stdout, f'Cannot read {name} noninteractively')
-        return result.stdout
-
-    seen = set()
-    for name in files:
-        if name.endswith('.x509.pem'):
-            continue
-        args = ['pkey', '-pubout', '-passin', 'pass:']
-        if name.endswith('.pk8'):
-            cert = name[:-4] + '.x509.pem'
-            require(hashlib.sha256(der(files[cert])).hexdigest() != ANDROID_TEST_CERT,
-                    'Known Android test certificate in signing set')
-            identity = public(name, *args, '-inform', 'DER')
-            require(identity == public(cert, 'x509', '-noout', '-pubkey'),
-                    f'Certificate does not match {name}')
-        else:
-            identity = public(name, *args)
-        require(identity not in seen, f'Same key under multiple filenames: {name}')
-        seen.add(identity)
 
 
 def transfer(cmd, reviewed, files, ota):
@@ -168,19 +122,20 @@ def transfer(cmd, reviewed, files, ota):
             raise
 
 
-def sign(cmd, revision, review_path, keys, output):
+def sign(cmd, revision, review_path, keys, output, archive=None):
     reviewed = json.loads(outside(review_path).read_text(), object_pairs_hook=unique)
-    local_plan(reviewed, revision)
-    review = reviewed['review']
-    keys, output = outside(keys), outside(output)
-    require(not output.exists() and output.parent.is_dir() and keys not in output.parents,
+    review = local_plan(reviewed, revision)
+    output = outside(output)
+    require(not output.exists() and output.parent.is_dir() and (not keys or outside(keys) not in output.parents),
             'Choose a new output directory outside the key folder')
-    require(keys.is_dir() and keys.stat().st_uid == os.getuid() and not keys.stat().st_mode & 0o077,
-            'Use a private user-owned key directory (0700)')
     cert = review['certificates'][review['ota_signer']] + '.x509.pem'
     # Validate the entire local set before opening the signing connection.
-    files = {name: load_file(keys, name) for name in key_files(review)}
-    check_keys(files)
+    if archive:
+        previous, files = unlock(outside(archive))
+        require(previous['review'] == review, 'Backup aliases differ from this review')
+    else:
+        files = load_directory(outside(keys), review)
+        check_keys(files)
     public = files[cert]
     fingerprint = hashlib.sha256(der(public)).hexdigest()
     print('Local OTA signer SHA-256:', fingerprint, flush=True)
@@ -189,7 +144,10 @@ def sign(cmd, revision, review_path, keys, output):
         ota = stage / 'ota.zip'
         pinned = stage / 'ota.x509.pem'
         pinned.write_bytes(public)
-        transfer(cmd, reviewed, files, ota)
+        try:
+            transfer(cmd, reviewed, files, ota)
+        finally:
+            files.clear()
         verify(ota, pinned)
         subprocess.run([sys.executable, ROOT / 'scripts/verify-build.py', ota], check=True)
         with ZipFile(ota) as archive:
@@ -222,12 +180,15 @@ def main():
         if name == 'prepare':
             action.add_argument('--reuse', type=Path, help='Reuse aliases from an unchanged earlier review')
         else:
-            action.add_argument('--keys', required=True, type=Path)
+            source = action.add_mutually_exclusive_group(required=True)
+            source.add_argument('--keys', type=Path, help='Unlocked local key directory')
+            source.add_argument('--archive', type=Path, help='Encrypted local .age backup')
             action.add_argument('--output', required=True, type=Path)
             action.add_argument('--trust-builder', action='store_true', required=True,
                                 help='Allow this VM to handle the reviewed private keys temporarily')
     args = cli.parse_args()
     os.umask(0o077)
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     require(not git('status', '--porcelain'), 'Commit or isolate kit changes before connecting')
     revision = git('rev-parse', 'HEAD').decode().strip()
     require(re.fullmatch('[0-9a-f]{40}', revision), 'Expected a Git SHA-1 commit ID')
@@ -249,7 +210,7 @@ def main():
         argv.append(args.inputs)
     cmd = ssh(args.host, f'cd {args.kit} && exec {shlex.join(argv)}')
     if args.action == 'sign':
-        sign(cmd, revision, args.review, args.keys, args.output)
+        sign(cmd, revision, args.review, args.keys, args.output, args.archive)
     else:
         with subprocess.Popen(cmd, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL) as proc:
             response = message(proc.stdout)

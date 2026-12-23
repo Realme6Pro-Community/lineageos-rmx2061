@@ -2,6 +2,7 @@
 
 ## Unreleased — community kit
 
+- Adds disposable key setup, encrypted age backups and local restore verification. The Mac can use an archive directly when signing on a trusted builder.
 - Adds a portable SSH builder workflow with a signing-only build profile, reusable key mappings, temporary key staging, signed OTA and recovery packaging and independent download checks. Real signing and hardware rehearsals are pending.
 - Adds an opt-in private signing input export, a dry-run key mapping review, and a whole-file OTA signature and recovery trust check. Production signing and distribution remain separate maintainer decisions.
 - Adds fixes for project 19721 USB thermistor readings and recovery, the missing thermal list on SoC ID 407, and the two Dolby Codec2 launchers. An incremental Android build booted on one handset. Physical USB protection and playback tests remain pending.

@@ -15,6 +15,7 @@ from zipfile import ZipFile
 
 import test_signing as fixtures
 import builder
+import keyset
 import sign_on_builder as worker
 import signing
 
@@ -45,7 +46,8 @@ class BuilderTests(unittest.TestCase):
         self.review_path.write_text(json.dumps(self.review))
 
     def test_policy_and_review(self):
-        cmd = builder.local_plan(self.review, self.revision)
+        self.assertEqual(builder.local_plan(self.review, self.revision), self.review['review'])
+        cmd = signing.plan(self.report, self.review)
         self.assertIn('--package_key', cmd['sign_target_files_apks'])
         for key, value in [('vbmeta_flags', {'vbmeta': 3}), ('avb_args', '--flags 2')]:
             with patch.dict(self.review['target'], {key: value}), self.assertRaisesRegex(ValueError, 'blocked'):
@@ -76,22 +78,22 @@ class BuilderTests(unittest.TestCase):
         item.unlink()
         item.symlink_to(extra)
         with self.assertRaises(OSError):
-            builder.load_file(self.keys, item.name)
+            keyset.load_file(self.keys, item.name)
         with self.assertRaises(ValueError):
-            builder.load_file(self.keys, extra.name)
+            keyset.load_file(self.keys, extra.name)
         with patch.dict(self.review['review']['avb'], {'vbmeta': '../outside'}), self.assertRaises(ValueError):
             signing.key_files(self.review['review'])
 
     def test_key_pair_failure_and_reuse(self):
         def result(data):
             return subprocess.CompletedProcess([], 0, stdout=data)
-        with patch.object(builder, 'der', lambda data: data), patch.object(subprocess, 'run') as openssl:
+        with patch.object(keyset, 'der', lambda data: data), patch.object(subprocess, 'run') as openssl:
             openssl.side_effect = [result(b'one'), result(b'two')]
             with self.assertRaisesRegex(ValueError, 'does not match'):
-                builder.check_keys({'a.pk8': b'fixture', 'a.x509.pem': b'fixture'})
+                keyset.check_keys({'a.pk8': b'fixture', 'a.x509.pem': b'fixture'})
             openssl.side_effect = [result(b'one'), result(b'one')]
             with self.assertRaisesRegex(ValueError, 'multiple filenames'):
-                builder.check_keys({'a.pem': b'fixture', 'b.pem': b'fixture'})
+                keyset.check_keys({'a.pem': b'fixture', 'b.pem': b'fixture'})
 
     def test_swap_and_platform_checks(self):
         with patch.object(worker.platform, 'system', return_value='Linux'), \
@@ -175,7 +177,7 @@ sys.stdout.buffer.write(b'ota')
 
     def test_worker_pipeline(self):
         review = self.review['review']
-        commands = builder.local_plan(self.review, self.revision)
+        commands = signing.plan(self.report, self.review)
         tmp = self.folder / 'work'
         tmp.mkdir()
         worker.unpack_tools(self.folder / 'otatools.zip', tmp / 'tools', review)

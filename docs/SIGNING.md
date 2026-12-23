@@ -46,7 +46,7 @@ Edit **only** `review` in `signing-review.json`. Use key aliases such as `platfo
 python3 scripts/signing.py plan "$INPUTS" "$REVIEW/signing-review.json" > "$REVIEW/signing-plan.json"
 ```
 
-The planner recomputes the inventory and hashes, rejects incomplete or changed reviews and emits **inert argument lists** for the [pinned releasetools](https://github.com/LineageOS/android_build/blob/90d006387398ae6899145e6531a304500cfa0f70/tools/releasetools/sign_target_files_apks.py). `@KEYS@` is a placeholder. APK and container aliases identify `.x509.pem`/`.pk8` pairs; payload and AVB aliases identify `.pem` files. The plan cannot prove key ownership or validate actual key pairs. Do not pipe its contents into a shell.
+The planner recomputes the inventory and hashes, rejects incomplete or changed reviews and emits **inert argument lists** for the [pinned releasetools](https://github.com/LineageOS/android_build/blob/90d006387398ae6899145e6531a304500cfa0f70/tools/releasetools/sign_target_files_apks.py). `@KEYS@` is a placeholder. APK and container aliases identify `.x509.pem`/`.pk8` pairs; payload and AVB aliases identify `.pem` files. The plan cannot prove key ownership or validate actual key pairs. Do not pipe its contents into a shell. Use the [key tool](KEYS.md) for local disposable setup, archive verification and restore.
 
 ## 3. Rehearsal and release gates
 

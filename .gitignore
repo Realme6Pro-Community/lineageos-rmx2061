@@ -6,6 +6,7 @@
 *.pem
 *.key
 *.pk8
+*.age
 *.p12
 *.jks
 *.img

@@ -17,7 +17,7 @@ jobs:
           python3 -m unittest discover -s tests -bv
       - name: Reject private directories and binary artifacts
         run: |
-          if git ls-files | grep -Ei '(^|/)(\.local|source-archive|recovery-kit|artifacts|keys|results|out)/|(^|/)LINEAGEOS-PLAN\.md$|\.(img|zip|tar|gz|bundle|bin|apk|apex|so|jar|log|pem|pk8|p12|key|keystore|jks|pfx)$'; then
+          if git ls-files | grep -Ei '(^|/)(\.local|source-archive|recovery-kit|artifacts|keys|results|out)/|(^|/)LINEAGEOS-PLAN\.md$|\.(age|img|zip|tar|gz|bundle|bin|apk|apex|so|jar|log|pem|pk8|p12|key|keystore|jks|pfx)$'; then
             echo 'Remove private files and binary artifacts from the change.' >&2
             exit 1
           fi
