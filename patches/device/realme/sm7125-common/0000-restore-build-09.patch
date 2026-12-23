@@ -1,0 +1,99 @@
+diff --git a/RealmeParts/src/org/aospextended/device/otg/OtgSettings.java b/RealmeParts/src/org/aospextended/device/otg/OtgSettings.java
+index 32a6b367ee612614ba3f2a533ced41487b0e76c8..540761a7a54619d527fed9bdc6f05f383b9b5ec0 100644
+--- a/RealmeParts/src/org/aospextended/device/otg/OtgSettings.java
++++ b/RealmeParts/src/org/aospextended/device/otg/OtgSettings.java
+@@ -39,7 +39,6 @@ public class OtgSettings {
+ 
+     public static final String NODE_OTG_SWITCH = "/sys/class/power_supply/usb/otg_switch";
+     public static final String NODE_OTG_ONLINE = "/sys/class/power_supply/usb/otg_online";
+-    public static final String NODE_PD_ACTIVE = "/sys/class/power_supply/usb/pd_active";
+ 
+     public static final String PROP_OTG = "persist.sys.oplus.otg_support";
+     public static final String PROP_USB_AUDIO = "persist.vendor.usb.audio";
+@@ -122,27 +121,14 @@ public class OtgSettings {
+         }
+     }
+ 
+-    private static boolean isPdActive() {
+-        String val = Utils.readLine(NODE_PD_ACTIVE);
+-        if (val == null) {
+-            return false;
+-        }
+-        try {
+-            return Integer.parseInt(val.trim()) > 0;
+-        } catch (NumberFormatException ignored) {
+-            return false;
+-        }
+-    }
+-
+     private static void preferSinkForConnectedHost(Context context, boolean otgEnabled) {
+         UsbManager manager = context.getSystemService(UsbManager.class);
+         if (manager == null) {
+             return;
+         }
+ 
+-        // Keep the data connection to a computer or active PD peer.
+-        // Non-PD sink accessories are detached immediately by the kernel
+-        // when otg_switch is cleared, so avoid a doomed PD PR_Swap request.
++        // Keep the data connection to a computer. While OTG is enabled,
++        // leave power alone when the phone is hosting an accessory.
+         try {
+             for (UsbPort port : manager.getPorts()) {
+                 UsbPortStatus status = port.getStatus();
+@@ -151,8 +137,7 @@ public class OtgSettings {
+                 }
+                 int dataRole = status.getCurrentDataRole();
+                 if (dataRole == UsbPortStatus.DATA_ROLE_NONE
+-                        || (dataRole == UsbPortStatus.DATA_ROLE_HOST
+-                                && (otgEnabled || !isPdActive()))) {
++                        || (otgEnabled && dataRole == UsbPortStatus.DATA_ROLE_HOST)) {
+                     continue;
+                 }
+                 if (status.isRoleCombinationSupported(UsbPortStatus.POWER_ROLE_SINK, dataRole)) {
+diff --git a/rootdir/bin/init.qti.chg_policy.sh b/rootdir/bin/init.qti.chg_policy.sh
+index 56713ff669927a13f41e9cd5ef7194eb7ea2ce9c..87fdca936f4ab31f07fd449a4241ea39f629414a 100644
+--- a/rootdir/bin/init.qti.chg_policy.sh
++++ b/rootdir/bin/init.qti.chg_policy.sh
+@@ -45,6 +45,4 @@ else
+ 	done
+ fi
+ 
+-# Realme/Oppo SM7125 (atoll) uses VOOC/SuperDart, not Qualcomm HVDCP.
+-# Starting vendor.hvdcp_opti causes continuous NETLINK/eventpoll/CHG_PLCY wakeups.
+-setprop persist.vendor.hvdcp_opti.start 2
++setprop persist.vendor.hvdcp_opti.start 1
+diff --git a/sepolicy/private/dontaudit.te b/sepolicy/private/dontaudit.te
+deleted file mode 100644
+index 2ab87e9d07103ce04965cd44ceb19e4fbf123461..0000000000000000000000000000000000000000
+--- a/sepolicy/private/dontaudit.te
++++ /dev/null
+@@ -1,2 +0,0 @@
+-# art_exec probes cgroup.subtree_control when spawning dex2oat
+-dontaudit artd cgroup_v2:file { read open getattr };
+diff --git a/wifi/WCNSS_qcom_cfg.ini b/wifi/WCNSS_qcom_cfg.ini
+index 0495dc9e09f55e4a28549ff95d98d39005587d3e..47c45400574559f64795e164aa5083e0a2928663 100644
+--- a/wifi/WCNSS_qcom_cfg.ini
++++ b/wifi/WCNSS_qcom_cfg.ini
+@@ -618,7 +618,7 @@ is_bssid_hint_priority=1
+ #ifdef OPLUS_BUG_STABILITY
+ #Yuan.Huang@PSW.CN.WiFi.Network.internet.1064218, 2016/08/04,
+ #Modify for QQ message delays when DUT is asleep
+-rx_wakelock_timeout=50
++rx_wakelock_timeout=150
+ #endif /* OPLUS_BUG_STABILITY */
+ #ifdef OPLUS_BUG_STABILITY
+ #Rongzheng.tang@Connectivity.Wifi.Network.1031774, 2017/06/18
+@@ -711,10 +711,9 @@ roam_candidate_validity_timer=0xfff
+ #endif /* OPLUS_BUG_COMPATIBILITY */
+ 
+ # Power saving in suspend / standby: modulated DTIM and listen interval
+-gEnableModulatedDTIM=3
+-gMaxLIModulatedDTIM=6
+-enable_mod_dtim_on_system_suspend=1
+-gActiveMcBcBpfMode=1
++gEnableModulatedDTIM=1
++gMaxLIModulatedDTIM=1
++enable_mod_dtim_on_system_suspend=0
+ 
+ END
+ 

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
   <remote name="aosp" fetch="https://android.googlesource.com" review="android-review.googlesource.com" revision="refs/tags/android-17.0.0_r1"/>
-  <remote name="github" fetch=".." review="review.lineageos.org"/>
-  <remote name="private" fetch="ssh://git@github.com"/>
+  <remote name="github" fetch="https://github.com/" review="review.lineageos.org"/>
+  <remote name="community" fetch="https://github.com/Realme6Pro-Community/"/>
   <remote name="realme-atoll" fetch="https://github.com/realme-atoll/"/>
 
   <default remote="github" revision="refs/heads/lineage-24.0" sync-j="4" sync-c="true"/>
@@ -342,9 +342,9 @@
   <project name="LineageOS/mirror" path="lineage/mirror" revision="eb62be6e51130f78a26524df0270c9111bd0dce4" upstream="main" dest-branch="main" groups="infra"/>
   <project name="LineageOS/scripts" path="lineage/scripts" revision="15cb4c1c3e9347d688505f32b1a2dfe4564cf7df" upstream="main" dest-branch="main" groups="tools"/>
   <project name="LineageOS/www" path="lineage/website" revision="078b6689a3ce6c41423a8fa60379aa1283850233" upstream="main" dest-branch="main" groups="infra"/>
-  <project name="android_device_realme_RMX2061" path="device/realme/RMX2061" remote="realme-atoll" revision="bc8b8d955616389a230fa9cd0719d972047f0a71" upstream="refs/heads/lineage/24.0" groups="local::RMX2061"/>
-  <project name="android_device_realme_sm7125-common" path="device/realme/sm7125-common" remote="realme-atoll" revision="1cf1e040622923dab9ad4a2ca88ad51926c3fcc4" upstream="refs/heads/android/17" groups="local::RMX2061"/>
-  <project name="android_kernel_realme_sm7125" path="kernel/realme/sm7125" remote="realme-atoll" revision="04ad0adf3c117161271f10bcfd1ad405e3a3cf0a" upstream="refs/heads/android/17" groups="local::RMX2061"/>
+  <project name="android_device_realme_RMX2061" path="device/realme/RMX2061" remote="community" revision="bc8b8d955616389a230fa9cd0719d972047f0a71" upstream="refs/heads/lineage/24.0" groups="local::RMX2061"/>
+  <project name="android_device_realme_sm7125-common" path="device/realme/sm7125-common" remote="community" revision="f8ac852ddc1a87dcfa0370f71c3483256df94cc9" upstream="refs/heads/android/17" groups="local::RMX2061"/>
+  <project name="android_kernel_realme_sm7125" path="kernel/realme/sm7125" remote="community" revision="0edce72ff551839d0008e684770c64ea82d55a63" upstream="refs/heads/android/17" groups="local::RMX2061"/>
   <project name="android_vendor_realme_RMX2061" path="vendor/realme/RMX2061" remote="realme-atoll" revision="0a45a65a6593d098c455576e75e3b4486f703730" upstream="refs/heads/android/17" groups="local::RMX2061"/>
   <project name="android_vendor_realme_sm7125-common" path="vendor/realme/sm7125-common" remote="realme-atoll" revision="6ee7133587ed2719612a323f9f0a1f7a1afb0b11" upstream="refs/heads/android/17" groups="local::RMX2061"/>
   <project name="device/common" remote="aosp" revision="9e48dd8859c3eb6b911bcc9d1ce48a4278bd03f5" upstream="refs/tags/android-17.0.0_r1" dest-branch="refs/tags/android-17.0.0_r1" groups="pdk,pdk-cw-fs"/>

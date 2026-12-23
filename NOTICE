@@ -1,0 +1,16 @@
+Realme6Pro-Community — unofficial LineageOS build kit for RMX2061
+
+The Apache License 2.0 applies to original kit code and documentation, subject
+to applicable upstream licenses. Retain upstream copyrights, attributions,
+notices and license terms for copied or modified materials. In particular,
+the kernel patch follows the applicable Linux kernel GPL-2.0 terms. The kit
+license does not grant rights to redistribute proprietary software or firmware.
+
+Based on the Android Open Source Project, LineageOS, and the Realme Atoll
+Development device and kernel repositories. Original source repositories,
+revisions and the source restoration process are listed in docs/SOURCES.md.
+Nikhil Suryavanshi authored the archived RMX2061 and SM7125 baseline commits.
+Credit for underlying files remains with their respective authors.
+
+LineageOS and realme are names of their respective owners. This project has no
+official affiliation with either organization.

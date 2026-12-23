@@ -1,0 +1,32 @@
+# Patch series
+
+Directories below `patches/` match paths in the Android checkout. Each `series` lists one local filename per line, in application order. Blank lines and `#` comments are allowed. Filenames use four digits, a hyphen, a lowercase slug and `.patch`. Git paths inside the diff are relative to that individual repository. The sequence in `series` wins over sorting by filename.
+
+| Project | Patch | Why it exists | Evidence |
+| --- | --- | --- | --- |
+| RMX2061 | [0001](device/realme/RMX2061/0001-use-lineage-camera.patch) | Select Aperture because the optional Oplus bundle isn't in the manifest. | App present on Build 08. |
+| RMX2061 | [0002](device/realme/RMX2061/0002-fix-display-cutout.patch) | Keep the status-bar inset without drawing a black rectangle over the camera pill. | Corrected on Build 09. |
+| sm7125-common | [0000](device/realme/sm7125-common/0000-restore-build-09.patch) | Restore the original OTG, charger, policy and Wi-Fi inputs after upstream history changed. | Original tree ID verified. |
+| sm7125-common | [0001](device/realme/sm7125-common/0001-enable-file-based-encryption.patch) | Restore file and metadata encryption options for F2FS. | Android reported both enabled. |
+| sm7125-common | [0002](device/realme/sm7125-common/0002-update-vintf-compatibility.patch) | Target FCM 7, infer kernel level and enable kernel compatibility checks. | Default and NFC SKU checks passed. |
+| sm7125-common | [0003](device/realme/sm7125-common/0003-fix-recovery-bootdevice.patch) | Package the UFS alias script at the recovery init import path; retain Lineage USB handling. | Cache, boot request clearing and sideload tested. |
+| sm7125-common | [0004](device/realme/sm7125-common/0004-fix-lights-hal-label.patch) | Give the current AIDL lights binary the standard HAL executable label. | Fixed the observed LightsService boot stall. |
+| sm7125 kernel | [0000](kernel/realme/sm7125/0000-restore-build-09.patch) | Restore the original display, power, gauge and WLAN sources. | Original tree ID verified. |
+
+`0000` patches preserve the historical baseline. They roll back later changes, including power-management work, and need separate review before any public binary release. Retire one only when deliberately moving the tested baseline. See [source provenance](../docs/SOURCES.md).
+
+## Commands
+
+```sh
+python3 scripts/patches.py validate
+python3 scripts/patches.py status /mnt/lineage
+python3 scripts/patches.py check /mnt/lineage
+python3 scripts/patches.py apply /mnt/lineage
+python3 scripts/patches.py apply /mnt/lineage --diagnostics
+python3 scripts/patches.py revert /mnt/lineage --diagnostics
+python3 scripts/patches.py revert /mnt/lineage
+```
+
+`validate` checks lists and manifests without a checkout. `status` and `check` inspect the same four pinned projects, simulating forward and reverse application with temporary Git indexes. Both report the detected state and fail on conflicts. `apply` is repeatable. Diagnostic application includes the baseline; diagnostic reversal leaves the baseline in place. Full reversal removes all managed changes in reverse order.
+
+Each project must be at its pinned HEAD and either clean or exactly match a complete managed state. Keep unrelated, untracked and staged work elsewhere. Do not run other tools on the same checkout concurrently. On an apply error, the manager attempts to undo only changes made by that invocation. After a power loss or interrupted rollback, inspect `git diff` before repairing any incomplete series. No automatic reset or clean is performed.

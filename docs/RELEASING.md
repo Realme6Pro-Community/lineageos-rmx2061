@@ -1,0 +1,28 @@
+# Maintainer release procedure
+
+There are no public binaries yet. Releases belong to `Realme6Pro-Community/lineageos-rmx2061`. Keep drafts and testing separate from stable distribution.
+
+## Source preview
+
+1. Review the complete history of every proposed public branch, including author identities, notices, attribution and historical prebuilts. Resolve missing permissions before making that ref public. Keep the previous build archive private. Publish only approved mirror refs. Never push all local refs indiscriminately.
+2. Check that all three mirror pins are fetchable without a maintainer account. Validate both manifests and patch application on a fresh Linux checkout without private fallback data. Review the [baseline record](SOURCES.md) if the source trees differ.
+3. Run local tests and CI, check relative links, document the support matrix and update the changelog. Tag the reviewed commit and keep each published tag immutable. Clearly mark a source-only preview as such.
+
+## Binary prerelease gates
+
+- Clear redistribution rights for every included binary, including vendor and Dolby components. Make corresponding kernel source, exact configuration, toolchain details, patches and scripts accessible with the release. Retain upstream licenses and notices.
+- Use protected signing infrastructure and offline backups for private keys. Follow the [LineageOS signing guide](https://wiki.lineageos.org/signing_builds/). Generate signed target files and derive the matching OTA and recovery from those files. Validate APK/APEX keys, OTA signature, recovery trust, AVB policy and vendor security patch claims. The current `build.sh` produces test-key engineering artifacts only.
+- Test the **final signed** package, clean install, upgrade, firmware preconditions, key transition and rollback on hardware. Complete the [test matrix](TESTING.md). Update installation and recovery instructions for the exact release. Record limitations and a maintenance contact.
+- Check `scripts/verify-build.py` and `scripts/check_recovery.py`, independently verify signatures, inspect partition contents, and verify the cutout and lights-service fixes in the packaged images. Confirm no BOOTDIAG code. Hash files after signing; authenticate the checksum list with a separate release signature. Keep logs, backups and private material outside the asset directory.
+
+## GitHub CLI — after approval only
+
+Use a reviewed existing tag, e.g. `v24.0.0-alpha.1`. In a clean staging directory containing only approved files, set `TAG` and `ROM` to the actual values. This example **creates a remote draft**; do not run while staging locally.
+
+```sh
+gh release create "$TAG" --repo Realme6Pro-Community/lineageos-rmx2061 \
+  --verify-tag --draft --prerelease --title "LineageOS 24.0 for RMX2061 — $TAG (unofficial)" \
+  --notes-file release-notes.md "$ROM" recovery.img SHA256SUMS SHA256SUMS.sig manifest.xml
+```
+
+The notes should list device and firmware requirements, upgrade and rollback routes, signing-certificate fingerprint, verification instructions, corresponding source link, changes, risks and known issues. Review the staged files manually before a separate publication decision. No automatic updater infrastructure is assumed.

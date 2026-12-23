@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Inspect the actual RMX2061 recovery image, not just the build staging tree."""
 
 import gzip
@@ -35,8 +37,8 @@ def ramdisk_files(image):
         offset = (offset + size + 3) & ~3
 
 
-def check(path):
-    files = dict(ramdisk_files(path.read_bytes()))
+def check(image):
+    files = dict(ramdisk_files(image))
     init = files.get('system/etc/init/hw/init.rc', '')
     require('import /init.recovery.${ro.hardware}.rc' in init.splitlines(), 'hardware import')
     require('trigger fs' in init and 'trigger boot' in init and
@@ -59,4 +61,4 @@ def check(path):
 
 
 if __name__ == '__main__':
-    check(Path(sys.argv[1]))
+    check(Path(sys.argv[1]).read_bytes())

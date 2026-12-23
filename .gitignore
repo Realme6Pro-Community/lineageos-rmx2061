@@ -3,7 +3,6 @@
 /artifacts/
 /source-archive/
 /LINEAGEOS-PLAN.md
-/.DS_Store
 *.pem
 *.key
 *.pk8
@@ -13,3 +12,19 @@
 *.zip
 *.log
 __pycache__/
+/.local/
+/out/
+/results/
+/keys/
+*.keystore
+*.pfx
+*.der
+*.apk
+*.apex
+*.so
+*.bin
+*.bundle
+*.tar*
+.env
+.env.*
+.DS_Store

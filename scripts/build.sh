@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# No device access. Run from a fresh shell on a dedicated Linux builder.
+set -eo pipefail
+scripts=$(cd "$(dirname "$0")" && pwd)
+src=${1:?Usage: build.sh /absolute/source/path [--vintf-only|--recovery-only|--diagnostics]}
+mode=${2:-}
+case $mode in
+    ''|--vintf-only|--recovery-only|--diagnostics) ;;
+    *) echo 'Unknown build mode' >&2; exit 2 ;;
+esac
+jobs=${BUILD_JOBS:-12}
+[[ $# -le 2 && $jobs =~ ^[1-9][0-9]*$ && $src == /* && $src != *' '* && $EUID != 0 && $(uname -sm) == 'Linux x86_64' ]] || {
+    echo 'Check arguments, BUILD_JOBS and Linux host requirements.' >&2; exit 2
+}
+dest=${RESULTS_DIR:-$HOME/results}
+[[ $dest == /* && -z ${WITH_ADB_INSECURE:-} ]] || {
+    echo 'Use an absolute RESULTS_DIR and leave WITH_ADB_INSECURE unset.' >&2; exit 2
+}
+cd "$src"
+[[ -f .repo/manifest.xml && -f build/envsetup.sh ]] || { echo 'Missing Android checkout' >&2; exit 2; }
+src=$(pwd -P)
+mkdir -p "$dest"
+run_dir=$(mktemp -d "$dest/RMX2061-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")
+echo "Build results: $run_dir"
+repo manifest -r -o "$run_dir/manifest.xml"
+python3 "$scripts/manifest.py" --resolved "$run_dir/manifest.xml"
+git -C "$scripts" rev-parse HEAD > "$run_dir/build-kit-revision.txt"
+unset TARGET_UNOFFICIAL_BUILD_ID
+if [[ ${USE_CCACHE:-} == 1 || ${USE_CCACHE:-} == true ]]; then
+    CCACHE_EXEC=$(command -v ccache) || { echo 'Install ccache first.' >&2; exit 2; }
+    export CCACHE_EXEC CC_WRAPPER="$CCACHE_EXEC" CXX_WRAPPER="$CCACHE_EXEC"
+    export CCACHE_DIR="${CCACHE_DIR:-$HOME/.cache/ccache}" CCACHE_COMPILERCHECK=content
+    mkdir -p "$CCACHE_DIR"
+    "$CCACHE_EXEC" --show-stats > "$run_dir/ccache-before.txt"
+fi
+diagnostic=false
+cleanup() {
+    if [[ -n ${CCACHE_EXEC:-} ]]; then
+        "$CCACHE_EXEC" --show-stats > "$run_dir/ccache-after.txt" || true
+    fi
+    if [[ $diagnostic == true ]]; then
+        python3 "$scripts/patches.py" revert "$src" --diagnostics || exit 1
+    fi
+}
+trap cleanup EXIT
+python3 "$scripts/patches.py" apply "$src"
+if [[ $mode == --diagnostics ]]; then
+    python3 "$scripts/patches.py" apply "$src" --diagnostics
+    diagnostic=true
+    export TARGET_UNOFFICIAL_BUILD_ID=BOOTDIAG
+fi
+source build/envsetup.sh
+breakfast RMX2061 userdebug
+[[ $TARGET_PRODUCT == lineage_RMX2061 && $TARGET_BUILD_VARIANT == userdebug ]] || exit 2
+repo manifest -r -o "$run_dir/manifest.xml"
+python3 "$scripts/manifest.py" --resolved "$run_dir/manifest.xml"
+repo status > "$run_dir/source-status.txt"
+echo "Build concurrency: $jobs jobs"
+m -j"$jobs" nothing
+product_dir=$ANDROID_PRODUCT_OUT
+if [[ $mode == --recovery-only ]]; then
+    m -j"$jobs" recoveryimage
+    python3 "$scripts/check_recovery.py" "$product_dir/recovery.img"
+    cp "$product_dir/recovery.img" "$run_dir/"
+    (cd "$run_dir" && sha256sum recovery.img manifest.xml build-kit-revision.txt > SHA256SUMS)
+    exit 0
+fi
+m -j"$jobs" check-vintf-all
+vintf_log="$product_dir/obj/PACKAGING/check_vintf_all_intermediates/check_vintf_compatible.log"
+cp "$vintf_log" "$run_dir/"
+if ! grep -q -- '--kernel ' "$vintf_log" || ! grep -q '<manifest .*target-level="7"' "$product_dir/vendor/etc/vintf/manifest.xml"; then
+    echo 'Expected a level-7 device manifest and a VINTF check with kernel inputs.' >&2
+    exit 1
+fi
+if [[ $mode == --vintf-only ]]; then exit 0; fi
+m -j"$jobs" bacon recoveryimage
+version=$(get_build_var LINEAGE_VERSION)
+[[ $version == 24.0-*-RMX2061 ]] || exit 1
+if [[ $diagnostic == true ]]; then
+    [[ $version == *-BOOTDIAG-RMX2061 ]] || exit 1
+    grep -q 'rmx2061-stage wait-apex' "$product_dir/system/etc/init/hw/init.rc"
+    grep -q 'rmx2061-stage mounting-data' "$product_dir/vendor/etc/init/hw/init.target.rc"
+    grep -q 'service rmx-boot-events ' "$product_dir/system/etc/init/bootstat-debug.rc"
+    grep -Fxq 'on zygote-start && property:ro.build.type=userdebug && property:ro.product.system.device=RMX2061' "$product_dir/system/etc/init/bootstat-debug.rc"
+    grep -Fq 'rmx2061-core-state' "$product_dir/system/etc/init/hw/init.rc"
+    grep -aq 'rmx2061-events' "$product_dir/system/bin/bootstat"
+else
+    [[ $version != *BOOTDIAG* ]] || exit 1
+    for f in system/bin/bootstat system/etc/init/bootstat-debug.rc system/etc/init/hw/init.rc vendor/etc/init/hw/init.target.rc; do
+        [[ -r $product_dir/$f ]] || exit 1
+        if grep -aEq 'rmx-boot-events|rmx2061-(early|stage|events|core-state)' "$product_dir/$f"; then
+            echo "Unexpected diagnostic code in $f" >&2; exit 1
+        fi
+    done
+fi
+grep -Fxq 'ro.build.type=userdebug' "$product_dir/system/build.prop"
+grep -Fxq 'ro.product.system.device=RMX2061' "$product_dir/system/build.prop"
+grep -Fxq 'ro.adb.secure=1' "$product_dir/system_ext/etc/build.prop"
+grep -Fxq 'ro.secure=1' "$product_dir/system/build.prop"
+python3 "$scripts/check_recovery.py" "$product_dir/recovery.img"
+python3 "$scripts/verify-build.py" "$product_dir/lineage-$version.zip"
+cp "$product_dir/lineage-$version.zip" "$product_dir/recovery.img" "$run_dir/"
+cp "$product_dir/vendor/etc/fstab.default" "$run_dir/compiled-fstab.default"
+cd "$run_dir"
+sha256sum *.zip recovery.img manifest.xml build-kit-revision.txt compiled-fstab.default > SHA256SUMS

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Derived from realme-atoll/RMX2061-manifest@9d4d1eb2b0aa9bdfc28652efd6e43f01bf9e81f8.
+     Two baseline patches restore the superseded Build 09 trees. See docs/SOURCES.md. -->
+<manifest>
+  <remote name="community" fetch="https://github.com/Realme6Pro-Community/" />
+  <remote name="realme-atoll" fetch="https://github.com/realme-atoll/" />
+  <project path="device/realme/RMX2061" name="android_device_realme_RMX2061" remote="community" upstream="refs/heads/lineage/24.0" revision="bc8b8d955616389a230fa9cd0719d972047f0a71" />
+  <project path="device/realme/sm7125-common" name="android_device_realme_sm7125-common" remote="community" upstream="refs/heads/android/17" revision="f8ac852ddc1a87dcfa0370f71c3483256df94cc9" />
+  <project path="vendor/realme/RMX2061" name="android_vendor_realme_RMX2061" remote="realme-atoll" upstream="refs/heads/android/17" revision="0a45a65a6593d098c455576e75e3b4486f703730" />
+  <project path="vendor/realme/sm7125-common" name="android_vendor_realme_sm7125-common" remote="realme-atoll" upstream="refs/heads/android/17" revision="6ee7133587ed2719612a323f9f0a1f7a1afb0b11" />
+  <project path="kernel/realme/sm7125" name="android_kernel_realme_sm7125" remote="community" upstream="refs/heads/android/17" revision="0edce72ff551839d0008e684770c64ea82d55a63" />
+  <project path="hardware/dolby" name="hardware_dolby" remote="realme-atoll" upstream="refs/heads/cnb-aospa" revision="8b67465daacac71adf2bcd21e8cc6a43dcc1eaa2" />
+</manifest>

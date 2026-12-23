@@ -1,0 +1,465 @@
+diff --git a/drivers/gpu/drm/msm/sde/sde_color_processing.c b/drivers/gpu/drm/msm/sde/sde_color_processing.c
+index ef0e98bac630c80729365e083e0d520e5894da21..b45a5353cdec10b6eceb563bc6042f5693ebf7de 100644
+--- a/drivers/gpu/drm/msm/sde/sde_color_processing.c
++++ b/drivers/gpu/drm/msm/sde/sde_color_processing.c
+@@ -1133,7 +1133,7 @@ int sde_cp_crtc_set_property(struct drm_crtc *crtc,
+ 
+ #ifdef CONFIG_DRM_MSM_KCAL_CTRL
+ 	if (prop_node->feature == SDE_CP_CRTC_DSPP_PCC) {
+-		pr_debug("%s pcc kad kcal\n", __func__);
++		pr_info("%s pcc kad kcal\n",__func__);
+ 		g_pcc_crtc = crtc;
+ 		g_pcc_property = property;
+ 		g_pcc_val = val;
+diff --git a/drivers/power/oppo/charger_ic/oplus_battery_msm7125_R.c b/drivers/power/oppo/charger_ic/oplus_battery_msm7125_R.c
+index b6b09297c62db5cfb63919a7d632d0bd2a957055..7893ef6a95b4676809da4616761791b544eec304 100644
+--- a/drivers/power/oppo/charger_ic/oplus_battery_msm7125_R.c
++++ b/drivers/power/oppo/charger_ic/oplus_battery_msm7125_R.c
+@@ -11887,61 +11887,26 @@ static int oplus_get_otg_online_status(void)
+ 
+ static int oplus_set_otg_switch_status(bool value)
+ {
+-	static DEFINE_MUTEX(otg_switch_lock);
+ 	int rc;
+ 	u8 stat;
+-	bool prev_ui, prev_otg, sink_attached;
+-	enum power_supply_typec_mode typec_mode;
+ 	struct smb_charger *chg;
+ 
+ 	if (!g_oplus_chip || !g_oplus_chip->pmic_spmi.smb5_chip)
+ 		return -ENODEV;
+ 
+ 	chg = &g_oplus_chip->pmic_spmi.smb5_chip->chg;
+-
+-	mutex_lock(&otg_switch_lock);
+-
+ 	rc = smblib_read(chg, USBIN_BASE + INT_RT_STS_OFFSET, &stat);
+ 	if (rc < 0)
+-		goto out;
+-
+-	typec_mode = smblib_get_prop_typec_mode(chg);
+-	sink_attached = (typec_mode >= POWER_SUPPLY_TYPEC_SINK &&
+-			 typec_mode <= POWER_SUPPLY_TYPEC_POWERED_CABLE_ONLY);
++		return rc;
+ 
+ 	/* Leave both ends of a PD contract to the policy engine. A power
+ 	 * role swap must be negotiated without disconnecting the data link.
+ 	 * On detach, the idle role is derived from ui_otg_switch.
+-	 * For a non-PD sink accessory, OTG VBUS boost keeps
+-	 * USBIN_PLUGIN_RT_STS_BIT asserted, so do not defer disabling OTG.
+ 	 */
+-	if (chg->pd_active || chg->pr_swap_in_progress ||
+-	    ((stat & USBIN_PLUGIN_RT_STS_BIT) && !sink_attached)) {
++	if ((stat & USBIN_PLUGIN_RT_STS_BIT) || chg->pd_active ||
++	    chg->pr_swap_in_progress) {
+ 		WRITE_ONCE(g_oplus_chip->ui_otg_switch, value);
+-		rc = 0;
+-		goto out;
+-	}
+-
+-	prev_ui = READ_ONCE(g_oplus_chip->ui_otg_switch);
+-	prev_otg = g_oplus_chip->otg_switch;
+-	WRITE_ONCE(g_oplus_chip->ui_otg_switch, value);
+-	g_oplus_chip->otg_switch = value;
+-
+-	if (!value && sink_attached) {
+-		/* Force a CC detach so USB host, audio, and 5V OTG boost tear
+-		 * down immediately, then return to sink-only mode.
+-		 */
+-		rc = smblib_masked_write(chg, TYPE_C_MODE_CFG_REG,
+-				TYPEC_POWER_ROLE_CMD_MASK | TYPEC_TRY_MODE_MASK,
+-				TYPEC_DISABLE_CMD_BIT);
+-		if (rc < 0) {
+-			WRITE_ONCE(g_oplus_chip->ui_otg_switch, prev_ui);
+-			g_oplus_chip->otg_switch = prev_otg;
+-			goto out;
+-		}
+-
+-		chg->power_role = POWER_SUPPLY_TYPEC_PR_NONE;
+-		msleep(100);
++		return 0;
+ 	}
+ 
+ 	/* Try.SNK prefers charging from a dual-role laptop while retaining
+@@ -11950,18 +11915,13 @@ static int oplus_set_otg_switch_status(bool value)
+ 	rc = smblib_masked_write(chg, TYPE_C_MODE_CFG_REG,
+ 			TYPEC_POWER_ROLE_CMD_MASK | TYPEC_TRY_MODE_MASK,
+ 			value ? EN_TRY_SNK_BIT : EN_SNK_ONLY_BIT);
+-	if (rc < 0) {
+-		if (value || !sink_attached) {
+-			WRITE_ONCE(g_oplus_chip->ui_otg_switch, prev_ui);
+-			g_oplus_chip->otg_switch = prev_otg;
+-		}
+-		goto out;
+-	}
++	if (rc < 0)
++		return rc;
+ 
+ 	chg->power_role = value ? POWER_SUPPLY_TYPEC_PR_DUAL : POWER_SUPPLY_TYPEC_PR_SINK;
+-out:
+-	mutex_unlock(&otg_switch_lock);
+-	return rc;
++	g_oplus_chip->otg_switch = value;
++	WRITE_ONCE(g_oplus_chip->ui_otg_switch, value);
++	return 0;
+ }
+ #endif /* VENDOR_EDIT */
+ 
+@@ -13506,12 +13466,6 @@ static int smb5_batt_get_prop(struct power_supply *psy,
+ 		break;
+ 
+ 	case POWER_SUPPLY_PROP_CYCLE_COUNT:
+-#ifdef VENDOR_EDIT
+-		if (g_oplus_chip && g_oplus_chip->batt_cc > 0) {
+-			val->intval = g_oplus_chip->batt_cc;
+-			break;
+-		}
+-#endif
+ 		rc = smblib_get_prop_from_bms(chg,
+ 				POWER_SUPPLY_PROP_CYCLE_COUNT, val);
+ 		break;
+diff --git a/drivers/power/oppo/gauge_ic/oplus_bq27541.c b/drivers/power/oppo/gauge_ic/oplus_bq27541.c
+index 943c4978d8c2448356711cbc494ef5897ef6bbb5..33b67d13dfc7652ec9e0f4b06995b91a0141527f 100644
+--- a/drivers/power/oppo/gauge_ic/oplus_bq27541.c
++++ b/drivers/power/oppo/gauge_ic/oplus_bq27541.c
+@@ -1696,7 +1696,7 @@ static int bq27541_get_average_current(void)
+ 		ret = bq27541_read_i2c(gauge_ic->cmd_addr.reg_ai, &curr);
+ 		if (ret) {
+ 			dev_err(gauge_ic->dev, "error reading current.\n");
+-			return -gauge_ic->current_pre;
++			return gauge_ic->current_pre;
+ 		}
+ 	} else {
+ 		return -gauge_ic->current_pre;
+diff --git a/drivers/power/oppo/oplus_charger.c b/drivers/power/oppo/oplus_charger.c
+index fd2407cf7a727a86d58e93b86dfe819c1b26d163..b6373f72944cad2b407f7abe0233ff13cb80425a 100644
+--- a/drivers/power/oppo/oplus_charger.c
++++ b/drivers/power/oppo/oplus_charger.c
+@@ -372,25 +372,67 @@ static int oplus_chg_get_type_input_limit_ma(struct oplus_chg_chip *chip,
+ static int oplus_get_chg_current_max_ua(struct oplus_chg_chip *chip, bool is_ac)
+ {
+ 	int curr_ma;
++	int eff_ma;
++	int type_ma;
++	int aicl_ma;
++	int pd_ma;
++	int usb_min_ma;
+ 
+ 	if (!oplus_chg_is_source_active(chip, is_ac))
+ 		return 0;
+ 
+-	curr_ma = chip->icharging;
+-	if (curr_ma == 0) {
+-		curr_ma = oplus_vooc_get_fastchg_started()
+-			? oplus_gauge_get_prev_batt_current()
+-			: oplus_gauge_get_batt_current();
++	if (oplus_vooc_get_fastchg_started() == true) {
++		curr_ma = -oplus_gauge_get_prev_batt_current();
++		if (curr_ma < 0)
++			curr_ma = 0;
++
++		if (chip->chg_ctrl_by_vooc && chip->vbatt_num == 2 &&
++		    oplus_vooc_get_fast_chg_type() == CHARGER_SUBTYPE_FASTCHG_VOOC) {
++			if (chip->led_on) {
++				if (chip->vooc_temp_status == VOOC_TEMP_STATUS__HIGH)
++					type_ma = chip->limits.input_current_vooc_led_ma_high;
++				else if (chip->vooc_temp_status == VOOC_TEMP_STATUS__WARM)
++					type_ma = chip->limits.input_current_vooc_led_ma_warm;
++				else
++					type_ma = chip->limits.input_current_vooc_led_ma_normal;
++			} else if (chip->chg_ctrl_by_calling && chip->calling_on) {
++				type_ma = chip->limits.input_current_calling_ma;
++			} else if (chip->vooc_temp_status == VOOC_TEMP_STATUS__HIGH) {
++				type_ma = chip->limits.input_current_vooc_ma_high;
++			} else if (chip->vooc_temp_status == VOOC_TEMP_STATUS__WARM) {
++				type_ma = chip->limits.input_current_vooc_ma_warm;
++			} else {
++				type_ma = chip->limits.input_current_vooc_ma_normal;
++			}
++		} else {
++			type_ma = chip->limits.input_current_vooc_ma_normal;
++		}
++		if (type_ma <= 0)
++			type_ma = OPPO_CHG_3600_CHARGING_CURRENT;
++		if (chip->chg_ctrl_by_cool_down &&
++		    chip->limits.input_current_cool_down_ma > 0 &&
++		    type_ma > chip->limits.input_current_cool_down_ma)
++			type_ma = chip->limits.input_current_cool_down_ma;
++
++		return max_t(int, curr_ma, type_ma) * 1000;
+ 	}
+ 
+-	/*
+-	 * In oplus gauge, negative current means charging; positive means
+-	 * discharging/idle. Keep a 1 uA floor while a source is active so
+-	 * healthd computes nonzero power and preserves voltage_max instead
+-	 * of leaving maxChargingVoltage at 0 (which Android displays as 5V)
+-	 * during transient SuperDart handshake/retry dips.
+-	 */
+-	return (curr_ma < 0) ? (-curr_ma * 1000) : 1;
++	pd_ma = oplus_chg_get_pd_icl_ma();
++	if (pd_ma == 0)
++		return 0;
++
++	usb_min_ma = oplus_chg_usb_min_limit_ma(chip);
++	type_ma = oplus_chg_get_type_input_limit_ma(chip, chip->charger_type, pd_ma);
++	if (type_ma < 0)
++		type_ma = (pd_ma > 0) ? pd_ma : usb_min_ma;
++
++	aicl_ma = (chip->chg_ops && chip->chg_ops->get_dyna_aicl_result)
++		? chip->chg_ops->get_dyna_aicl_result() : 0;
++	eff_ma = (aicl_ma > 0) ? min(aicl_ma, type_ma) : type_ma;
++	if (eff_ma < usb_min_ma)
++		eff_ma = usb_min_ma;
++
++	return eff_ma * 1000;
+ }
+ 
+ static int oplus_get_chg_voltage_max_uv(struct oplus_chg_chip *chip, bool is_ac)
+@@ -398,26 +440,23 @@ static int oplus_get_chg_voltage_max_uv(struct oplus_chg_chip *chip, bool is_ac)
+ 	int batt_v;
+ 	int mv;
+ 
+-	if (!chip)
++	if (!oplus_chg_is_source_active(chip, is_ac))
+ 		return 0;
+ 
+-	/*
+-	 * Keep reporting live pack voltage across transient plug-in and
+-	 * SuperDart retry gaps so AOSP BatteryStatus does not replace 0
+-	 * with its 5V default.
+-	 */
+-	(void)is_ac;
+-	batt_v = (chip->batt_volt > 0)
+-		? chip->batt_volt
+-		: (oplus_vooc_get_fastchg_started()
+-			? oplus_gauge_get_prev_batt_mvolts()
+-			: oplus_gauge_get_batt_mvolts());
+-	mv = batt_v * (chip->vbatt_num == 2 ? 2 : 1);
+-	if (mv <= 0)
+-		mv = (chip->charger_volt > 0)
+-			? chip->charger_volt : oplus_chg_get_charger_voltage();
+-
+-	return (mv > 0) ? (mv * 1000) : 0;
++	mv = (chip->charger_volt >= 4000)
++		? chip->charger_volt : oplus_chg_get_charger_voltage();
++	if (mv < 4000) {
++		if (oplus_vooc_get_fastchg_started() == true) {
++			batt_v = chip->batt_volt > 0 ? chip->batt_volt
++				: oplus_gauge_get_prev_batt_mvolts();
++			batt_v *= (chip->vbatt_num == 2 ? 2 : 1);
++			mv = batt_v > 0 ? batt_v : 5000;
++		} else {
++			mv = 5000;
++		}
++	}
++
++	return mv * 1000;
+ }
+ 
+ #ifdef CONFIG_OPLUS_CHARGER_MTK
+@@ -5968,7 +6007,7 @@ static void oplus_chg_get_battery_data(struct oplus_chg_chip *chip)
+ 		chip->temperature = oplus_chg_match_temp_for_chging();
+ 		chip->soc = oplus_gauge_get_batt_soc();
+ 		chip->batt_fcc = oplus_gauge_get_batt_fcc() * chip->vbatt_num;
+-		chip->batt_cc = oplus_gauge_get_batt_cc();
++		chip->batt_cc = oplus_gauge_get_batt_cc() * chip->vbatt_num;
+ 		chip->batt_soh = oplus_gauge_get_batt_soh();
+ 		chip->batt_rm = oplus_gauge_get_remaining_capacity() * chip->vbatt_num;
+ 	}
+diff --git a/drivers/power/supply/qcom/step-chg-jeita.c b/drivers/power/supply/qcom/step-chg-jeita.c
+index b7165c6c03916b208aba770bb9d5ffbe872f252b..fc0edc4ac2271a508270b7eecad6fa15acc86916 100644
+--- a/drivers/power/supply/qcom/step-chg-jeita.c
++++ b/drivers/power/supply/qcom/step-chg-jeita.c
+@@ -857,11 +857,6 @@ int qcom_step_chg_init(struct device *dev,
+ 		return -EINVAL;
+ 	}
+ 
+-	if (!step_chg_enable && !sw_jeita_enable) {
+-		pr_debug("step_chg and sw_jeita disabled, skipping init\n");
+-		return 0;
+-	}
+-
+ 	chip = devm_kzalloc(dev, sizeof(*chip), GFP_KERNEL);
+ 	if (!chip)
+ 		return -ENOMEM;
+diff --git a/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_apf.c b/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_apf.c
+index 22fad30e8e42d7874cd03f4a499c042818388b79..c49b471e96c68c92b9eb477eec2c4f7af7e5d8b7 100644
+--- a/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_apf.c
++++ b/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_apf.c
+@@ -210,149 +210,6 @@ cleanup:
+ 	return ret;
+ }
+ 
+-#define HDD_APF_MLD_DROP_PREFIX_LEN	47
+-#define HDD_APF_RAM_RESERVE_BYTES	256
+-
+-/**
+- * hdd_apf_has_mcast_drop() - detect whether an APF program drops multicast
+- * @buf: APF bytecode buffer
+- * @len: APF bytecode length in bytes
+- *
+- * Matches AOSP ApfFilter's IPv4 multicast drop rule:
+- *   LDB R0, [30]; AND R0, 0xf0; ...; JEQ R0, 0xe0, DROP
+- *
+- * Return: true if multicast drop is enabled in the program
+- */
+-static bool hdd_apf_has_mcast_drop(const uint8_t *buf, uint32_t len)
+-{
+-	uint32_t i, j;
+-
+-	if (!buf || len < 16)
+-		return false;
+-
+-	for (i = 0; i + 12 <= len; i++) {
+-		if (buf[i] != 0x0a || buf[i + 1] != 0x1e ||
+-		    buf[i + 2] != 0x52 || buf[i + 3] != 0xf0)
+-			continue;
+-
+-		for (j = i + 4; j < i + 12 && j + 2 < len; j++) {
+-			if (buf[j] == 0x7c && j + 4 < len &&
+-			    buf[j + 3] == 0x00 && buf[j + 4] == 0xe0)
+-				return true;
+-			if (buf[j] == 0x7a && buf[j + 2] == 0xe0)
+-				return true;
+-		}
+-	}
+-
+-	return false;
+-}
+-
+-/**
+- * hdd_apf_build_mld_drop_prefix() - prepend pure APF v2 MLD query drop filter
+- * @orig_buf: original APF bytecode
+- * @orig_len: original APF bytecode length
+- * @out_buf: destination buffer of size orig_len + HDD_APF_MLD_DROP_PREFIX_LEN
+- *
+- * Drops only RFC 3810 MLDv1/v2 General Queries (IPv6, NextHeader=0 HopOpts,
+- * Dst=ff02::1, HopOpts NextHeader=58 / HdrExtLen=0, ICMPv6 Type=130 / Code=0)
+- * in Wi-Fi firmware before waking the host CPU. Leaves RA/NS/NA/RS, MLD
+- * reports, unicast IPv6, IPv4, ARP, and mDNS untouched. All jumps in APF are
+- * PC-relative and all APFv4 data/counter offsets wrap from the end of RAM, so
+- * prepending preserves original program behavior and counter locations.
+- */
+-static void hdd_apf_build_mld_drop_prefix(const uint8_t *orig_buf,
+-					  uint32_t orig_len, uint8_t *out_buf)
+-{
+-	uint32_t drop_tgt = orig_len + 1;
+-	static const uint8_t prefix_head[42] = {
+-		0x12, 0x0c,                   /* LDH R0, [12] (EtherType) */
+-		0x84, 0x00, 0x28, 0x86, 0xdd, /* JNE R0, 0x86dd, +40 (->47) */
+-		0x0a, 0x14,                   /* LDB R0, [20] (IPv6 NextHdr) */
+-		0x82, 0x23, 0x00,             /* JNE R0, 0x00, +35 (->47) */
+-		0x6a, 0x26,                   /* LI  R0, 38 (IPv6 Dst offset) */
+-		0xa2, 0x0e, 0x10,             /* JNEBS R0, 16, ff02::1, +14 (->47) */
+-		0xff, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+-		0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
+-		0x12, 0x36,                   /* LDH R0, [54] (HopOpts NH+ExtLen) */
+-		0x84, 0x00, 0x07, 0x3a, 0x00, /* JNE R0, 0x3a00, +7 (->47) */
+-		0x12, 0x3e,                   /* LDH R0, [62] (ICMPv6 Type+Code) */
+-	};
+-
+-	qdf_mem_copy(out_buf, prefix_head, sizeof(prefix_head));
+-	/* 42: JEQ R0, 0x8200, drop_tgt (-> new_len + 1 = DROP_LABEL) */
+-	out_buf[42] = 0x7c;
+-	out_buf[43] = (drop_tgt >> 8) & 0xff;
+-	out_buf[44] = drop_tgt & 0xff;
+-	out_buf[45] = 0x82;
+-	out_buf[46] = 0x00;
+-	qdf_mem_copy(out_buf + HDD_APF_MLD_DROP_PREFIX_LEN, orig_buf, orig_len);
+-}
+-
+-/**
+- * hdd_apf_maybe_prepend_mld_drop() - prepend MLD query drop filter if safe
+- * @adapter: HDD adapter
+- * @hdd_ctx: HDD context
+- * @tag: install path label ("set" or "write")
+- * @offset: APF write offset
+- * @buf: pointer to heap-allocated program buffer (replaced on success)
+- * @length: pointer to chunk length (updated on success)
+- * @program_len: pointer to total program length (updated on success)
+- *
+- * WCN3990 firmware only exposes APFv4 (AOSP MLD offload requires APFv6+).
+- * When a whole STA program is installed with multicast filtering active
+- * (no MulticastLock held), prepend the 47-byte APFv2 MLD query drop prefix.
+- */
+-static void hdd_apf_maybe_prepend_mld_drop(struct hdd_adapter *adapter,
+-					   struct hdd_context *hdd_ctx,
+-					   const char *tag,
+-					   uint32_t offset,
+-					   uint8_t **buf,
+-					   uint32_t *length,
+-					   uint32_t *program_len)
+-{
+-	uint32_t orig_len = *length;
+-	uint32_t orig_prog_len = *program_len;
+-	bool already_patched;
+-	bool has_mcast;
+-	uint32_t new_len;
+-	uint8_t *patched;
+-
+-	if (!buf || !*buf || offset != 0 || orig_len < 40)
+-		return;
+-
+-	already_patched = ((*buf)[0] == 0x12 && (*buf)[1] == 0x0c &&
+-			   (*buf)[2] == 0x84);
+-	has_mcast = !already_patched && hdd_apf_has_mcast_drop(*buf, orig_len);
+-
+-	if (adapter->device_mode != QDF_STA_MODE ||
+-	    (orig_prog_len != 0 && orig_prog_len != orig_len) ||
+-	    orig_len + HDD_APF_MLD_DROP_PREFIX_LEN +
+-	    HDD_APF_RAM_RESERVE_BYTES > MAX_APF_MEMORY_LEN ||
+-	    already_patched || !has_mcast) {
+-		hdd_info("APF[%s]: skip MLD drop (mode=%d ver=%u off=%u len=%u prog=%u patched=%d mcast=%d)",
+-			 tag, adapter->device_mode, hdd_ctx->apf_version,
+-			 offset, orig_len, orig_prog_len,
+-			 already_patched, has_mcast);
+-		return;
+-	}
+-
+-	new_len = orig_len + HDD_APF_MLD_DROP_PREFIX_LEN;
+-	patched = qdf_mem_malloc(new_len);
+-	if (!patched) {
+-		hdd_err("APF[%s]: alloc failed for MLD drop (len=%u)",
+-			tag, new_len);
+-		return;
+-	}
+-
+-	hdd_apf_build_mld_drop_prefix(*buf, orig_len, patched);
+-	qdf_mem_free(*buf);
+-	*buf = patched;
+-	*length = new_len;
+-	*program_len = new_len;
+-	hdd_info("APF[%s]: prepended MLD drop filter (ver=%u len=%u->%u prog=%u)",
+-		 tag, hdd_ctx->apf_version, orig_len, new_len, orig_prog_len);
+-}
+-
+ /**
+  * hdd_set_reset_apf_offload - Post set/reset apf to SME
+  * @hdd_ctx: Hdd context
+@@ -425,12 +282,6 @@ static int hdd_set_reset_apf_offload(struct hdd_context *hdd_ctx,
+ 	}
+ 	apf_set_offload.current_offset = nla_get_u32(tb[APF_CURRENT_OFFSET]);
+ 
+-	hdd_apf_maybe_prepend_mld_drop(adapter, hdd_ctx, "set",
+-				       apf_set_offload.current_offset,
+-				       &apf_set_offload.program,
+-				       &apf_set_offload.current_length,
+-				       &apf_set_offload.total_length);
+-
+ post_sme:
+ 	hdd_debug("Posting, session_id: %d APF Version: %d filter ID: %d total_len: %d current_len: %d offset: %d",
+ 		  apf_set_offload.session_id, apf_set_offload.version,
+@@ -539,12 +390,6 @@ hdd_apf_write_memory(struct hdd_adapter *adapter, struct nlattr **tb)
+ 	nla_memcpy(write_mem_params.buf, tb[APF_PROGRAM],
+ 		   write_mem_params.length);
+ 
+-	hdd_apf_maybe_prepend_mld_drop(adapter, hdd_ctx, "write",
+-				       write_mem_params.addr_offset,
+-				       &write_mem_params.buf,
+-				       &write_mem_params.length,
+-				       &write_mem_params.program_len);
+-
+ 	write_mem_params.apf_version = hdd_ctx->apf_version;
+ 
+ 	status = sme_apf_write_work_memory(hdd_adapter_get_mac_handle(adapter),

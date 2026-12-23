@@ -1,0 +1,5 @@
+0000-restore-build-09.patch
+0001-enable-file-based-encryption.patch
+0002-update-vintf-compatibility.patch
+0003-fix-recovery-bootdevice.patch
+0004-fix-lights-hal-label.patch

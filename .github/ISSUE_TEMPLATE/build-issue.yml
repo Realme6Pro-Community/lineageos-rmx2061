@@ -1,0 +1,17 @@
+name: Build issue
+description: Report problems syncing, patching, building or verifying the kit.
+title: "[Build] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Kit commit, host OS and tool versions
+    validations:
+      required: true
+  - type: textarea
+    id: commands
+    attributes:
+      label: Build mode, commands and first relevant error
+      description: Redact private paths, tokens, Git identities and device identifiers. No full build logs.
+    validations:
+      required: true

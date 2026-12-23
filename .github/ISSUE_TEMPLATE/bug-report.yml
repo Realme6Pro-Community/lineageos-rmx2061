@@ -1,0 +1,24 @@
+name: Device bug
+description: Report a reproducible issue on the Realme 6 Pro RMX2061.
+title: "[RMX2061] "
+body:
+  - type: markdown
+    attributes:
+      value: "Check docs/KNOWN-ISSUES.md first. Do not post serial numbers, IMEIs, full logs, backups or security details."
+  - type: input
+    id: build
+    attributes:
+      label: Model, region and exact build ID
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Firmware, recovery, clean install or upgrade, and any modifications
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce, expected result and actual result
+      description: Include frequency and a short redacted error if available.
+    validations:
+      required: true

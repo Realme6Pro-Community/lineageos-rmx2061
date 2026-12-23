@@ -1,0 +1,23 @@
+name: Validate community kit
+"on": [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Shell syntax, manifests and ordered patches
+        run: |
+          for script in scripts/*.sh; do bash -n "$script"; done
+          python3 scripts/patches.py validate
+          python3 -m unittest discover -s tests -bv
+      - name: Reject private directories and binary artifacts
+        run: |
+          if git ls-files | grep -Ei '(^|/)(\.local|source-archive|recovery-kit|artifacts|keys|results|out)/|(^|/)LINEAGEOS-PLAN\.md$|\.(img|zip|tar|gz|bundle|bin|apk|apex|so|jar|log|pem|pk8|p12|key|keystore|jks|pfx)$'; then
+            echo 'Remove private files and binary artifacts from the change.' >&2
+            exit 1
+          fi

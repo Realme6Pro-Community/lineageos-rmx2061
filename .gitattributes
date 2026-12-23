@@ -1,0 +1,4 @@
+# Unified diffs must preserve context lines and upstream whitespace exactly.
+*.patch -text -whitespace
+*.sh text eol=lf
+*.py text eol=lf
