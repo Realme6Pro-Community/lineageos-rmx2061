@@ -22,6 +22,6 @@ python3 scripts/patches.py validate
 python3 -m unittest discover -s tests -v
 ```
 
-These commands need neither an Android checkout nor a phone. The normal series restores the tested sources and adds candidate fixes for USB temperature monitoring, thermal reporting and Dolby Codec2 startup. [Host checks](docs/BUILD.md#build-and-verify) exercise these changes before a build. Hardware validation is pending. [Boot diagnostics](patches/diagnostics/README.md) are opt-in. No normal series changes the Android framework.
+These commands need neither an Android checkout nor a phone. The normal series restores the tested sources and adds fixes for USB temperature monitoring, thermal reporting and Dolby Codec2 startup. [Host checks](docs/BUILD.md#build-and-verify) exercise these changes before a build. One handset returned all 11 temperatures and registered both codec stores. USB protection, sustained playback and release signing still need validation. [Boot diagnostics](patches/diagnostics/README.md) are opt-in. No normal series changes the Android framework.
 
 The three private mirror repositories are empty pending review of historical binaries and conflicting file notices. Use [the upstream or local mirror option](docs/BUILD.md) during review. Both keep the same pinned revisions. This kit does not bundle vendor binaries or signing keys. See [license](LICENSE) and [attribution](NOTICE).
