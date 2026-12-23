@@ -14,3 +14,9 @@ For each release candidate:
 - [ ] GPS navigation, Wi-Fi, hotspot, Bluetooth, USB file transfer, USB tethering, charging and thermal reporting.
 - [ ] 48–72 hours without unexplained restarts, abnormal idle drain or overheating. Document any recurrence of the package-install restart.
 - [ ] Same-key signed update retains apps, PIN, files and working recovery. Rehearse the documented rollback on disposable data.
+
+## Candidate regression checks
+
+- [ ] Run the [host checks](BUILD.md#build-and-verify) before building. On a separately authorized install, verify 11 current temperatures (8 CPU, GPU, skin, battery), populated cache, unchanged trip thresholds and agreement with the battery service. Check for repeated `soc` read errors.
+- [ ] Confirm both USB thermistors give plausible ambient readings with authorized telemetry. Verify low-power charging and unplug behavior under supervision. Confirm recovery requires two valid cool inputs and detachment on a qualified test fixture. Keep fault injection and temperature excursions off the handset. Review PMIC mitigation separately before high-power tests.
+- [ ] Confirm `IComponentStore/default1` and `IComponentStore/dolby` register after boot and survive codec enumeration. Verify decoder selection and sound with AC-3, E-AC-3, AC-4, ordinary audio/video, seeking and an appropriate Dolby Vision sample. Compare service PIDs and native crash records before and after playback.

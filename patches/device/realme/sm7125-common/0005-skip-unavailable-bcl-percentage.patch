@@ -1,0 +1,22 @@
+diff --git a/thermal/thermalConfig.cpp b/thermal/thermalConfig.cpp
+index fd0f5e3da6980b3b11fdac6b6cc8ad387a15534a..2d16f71221d8d3e30a1883f8320872439d22b482 100644
+--- a/thermal/thermalConfig.cpp
++++ b/thermal/thermalConfig.cpp
+@@ -2908,11 +2908,13 @@ std::vector<std::string> cpu_sensors_cliffs = {
+                 thermalConfig.insert(thermalConfig.end(),
+                     bcl_conf.begin(), bcl_conf.end());
+         }
+-        // Realme SM7125 disables the BCL peripherals in its device tree.
+-        // Advertising their unreadable sensors makes temperature queries fail.
+-        if (soc_id == 443) {
++        // The soc zone has no BCL provider on RMX2061 (407). A single
++        // unreadable zone aborts the entire temperature query.
++        if (soc_id == 407 || soc_id == 443) {
+             thermalConfig.erase(std::remove_if(thermalConfig.begin(), thermalConfig.end(),
+-                [](const target_therm_cfg& sensor) {
++                [id = soc_id](const target_therm_cfg& sensor) {
++                    if (id == 407)
++                        return sensor.type == TemperatureType::BCL_PERCENTAGE;
+                     return sensor.type == TemperatureType::BCL_CURRENT ||
+                         sensor.type == TemperatureType::BCL_VOLTAGE ||
+                         sensor.type == TemperatureType::BCL_PERCENTAGE;

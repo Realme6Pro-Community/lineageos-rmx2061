@@ -1,0 +1,202 @@
+diff --git a/drivers/power/oppo/charger_ic/oplus_battery_msm7125_R.c b/drivers/power/oppo/charger_ic/oplus_battery_msm7125_R.c
+index 7893ef6a95b4676809da4616761791b544eec304..9e77c58c8968f2e4053a51a39acce3c9f9249cd3 100644
+--- a/drivers/power/oppo/charger_ic/oplus_battery_msm7125_R.c
++++ b/drivers/power/oppo/charger_ic/oplus_battery_msm7125_R.c
+@@ -10692,6 +10692,41 @@ int oplus_turn_usbtemp_to_volt(int temp, const struct vadc_map_temp *table,
+ 		(table[i].temp - table[i - 1].temp) + table[i - 1].volt;
+ 	return volt;
+ }
++
++/*
++ * Project 19721 has two voltage inputs in microvolts.
++ * Use the Realme 19721 divider, sampling and NTC curve from op_charge.h.
++ * The monitor consumes degrees C directly on this board. Zero mV marks a
++ * failed acquisition; never substitute a room-temperature sample.
++ */
++#define USBTEMP_19721_MAX_MV 1285
++static void read_usb_ntc_19721(struct smb_charger *chg, struct iio_channel *chan,
++			       int *millivolts, int *degrees)
++{
++	int i, uv, rc, resistance, decic, sum = 0;
++
++	*millivolts = 0;
++	if (IS_ERR_OR_NULL(chan))
++		return;
++
++	for (i = 0; i < 3; i++) {
++		mutex_lock(&chg->adc_lock);
++		rc = iio_read_channel_processed(chan, &uv);
++		mutex_unlock(&chg->adc_lock);
++		if (rc < 0 || uv < 1000 || uv >= PULL_UP_VOLTAGE_1800MV * 1000)
++			return;
++		sum += uv / 1000;
++		if (i != 2)
++			msleep(5);
++	}
++
++	*millivolts = min(sum / 3, USBTEMP_19721_MAX_MV);
++	resistance = voltage_convert_resistance(*millivolts,
++			PULL_UP_VOLTAGE_1800MV, PULL_UP_RESISTANCE_51KOHM);
++	resistance_convert_temperature(resistance, decic, i, ntc_table_100K_19721);
++	*degrees = decic / 10;
++}
++
+ void oplus_get_usbtemp_volt(struct oplus_chg_chip *chip)
+ {
+ 	int rc, usbtemp, usbtemp_volt = 0;
+@@ -10705,6 +10740,14 @@ void oplus_get_usbtemp_volt(struct oplus_chg_chip *chip)
+ 
+ 	chg = &chip->pmic_spmi.smb5_chip->chg;
+ 
++	if (get_project() == 19721) {
++		read_usb_ntc_19721(chg, chg->iio.usbtemp_v_chan,
++				    &chip->usbtemp_volt_l, &chip->usb_temp_l);
++		read_usb_ntc_19721(chg, chg->iio.usbtemp_sup_v_chan,
++				    &chip->usbtemp_volt_r, &chip->usb_temp_r);
++		return;
++	}
++
+ 	if (IS_ERR_OR_NULL(chg->iio.usbtemp_v_chan)) {
+ 		printk(KERN_ERR "[OPLUS_CHG][%s]: chg->iio.usbtemp_v_chan  is  NULL !\n",
+ 			__func__);
+@@ -10763,6 +10806,35 @@ void oplus_get_usbtemp_volt(struct oplus_chg_chip *chip)
+ 	}
+ }
+ 
++/*
++ * VBUS can drop as a result of protection itself. Require a Type-C
++ * disconnect as well before releasing the discharge pin.
++ */
++static int recover_usb_ntc_19721(void *data)
++{
++	struct oplus_chg_chip *chip = data;
++	struct smb_charger *chg = &chip->pmic_spmi.smb5_chip->chg;
++	u8 typec, usbin;
++	int rc;
++
++	if (IS_ERR_OR_NULL(chip->normalchg_gpio.dischg_disable))
++		return -EINVAL;
++
++	mutex_lock(&chg->pinctrl_mutex);
++	rc = smblib_read(chg, TYPE_C_STATE_MACHINE_STATUS_REG, &typec);
++	if (!rc)
++		rc = smblib_read(chg, USBIN_BASE + INT_RT_STS_OFFSET, &usbin);
++	if (!rc && (chg->pr_swap_in_progress ||
++		    (typec & TYPEC_ATTACH_DETACH_STATE_BIT) ||
++		    (usbin & USBIN_PLUGIN_RT_STS_BIT)))
++		rc = -EBUSY;
++	if (!rc)
++		rc = pinctrl_select_state(chip->normalchg_gpio.pinctrl,
++					  chip->normalchg_gpio.dischg_disable);
++	mutex_unlock(&chg->pinctrl_mutex);
++	return rc;
++}
++
+ static int oplus_dischg_gpio_init(struct oplus_chg_chip *chip)
+ {
+ 	if (!chip) {
+@@ -17238,6 +17310,7 @@ struct oplus_chg_operations  smb5_chg_ops = {
+ 	.set_qc_config = oplus_chg_set_qc_config,
+ 	.enable_qc_detect = oplus_chg_enable_qc_detect,
+ 	.get_usbtemp_volt = oplus_get_usbtemp_volt,
++	.recovery_usbtemp = recover_usb_ntc_19721,
+ 	.set_typec_sinkonly = oplus_set_typec_sinkonly,
+ 	.oplus_usbtemp_monitor_condition = oplus_usb_or_otg_is_present,
+ 	.get_ibus = oplus_chg_get_ibus,
+diff --git a/drivers/power/oppo/charger_ic/oplus_usbtemp.c b/drivers/power/oppo/charger_ic/oplus_usbtemp.c
+index 86207709495650d9d041efd4b1112aa90447fc7b..3103301a65e3ea4bf266613033a5e5ce122ba0ab 100644
+--- a/drivers/power/oppo/charger_ic/oplus_usbtemp.c
++++ b/drivers/power/oppo/charger_ic/oplus_usbtemp.c
+@@ -157,6 +157,17 @@ void oplus_set_usbtemp_wakelock(bool value) {
+ #endif
+ 
+ }
++
++/*
++ * The 19721 reader marks failed conversions with zero mV. On this board
++ * the top of the NTC curve must never be interpreted as a cool connector.
++ */
++static bool usbtemp_fault_19721(const struct oplus_chg_chip *chip)
++{
++	return !chip->usbtemp_volt_l || !chip->usbtemp_volt_r ||
++		chip->usb_temp_l >= USB_100C || chip->usb_temp_r >= USB_100C;
++}
++
+ void oplus_usbtemp_recover_func(struct oplus_chg_chip *chip)
+ {
+ 	int level;
+@@ -166,6 +177,21 @@ void oplus_usbtemp_recover_func(struct oplus_chg_chip *chip)
+ 	struct smb_charger *chg = NULL;
+ 	chg = &chip->pmic_spmi.smb5_chip->chg;
+ #endif
++	if (get_project() == 19721) {
++		if (!chip->dischg_flag || !chip->chg_ops->recovery_usbtemp ||
++		    !chip->chg_ops->get_usbtemp_volt)
++			return;
++		chip->chg_ops->get_usbtemp_volt(chip);
++		if (usbtemp_fault_19721(chip) || chip->usb_temp_l >= USB_55C ||
++		    chip->usb_temp_r >= USB_55C)
++			return;
++		if (!chip->chg_ops->recovery_usbtemp(chip)) {
++			oplus_clear_usb_temp_high(chip);
++			chip->dischg_flag = false;
++		}
++		return;
++	}
++
+ 	if(gpio_is_valid(chip->normalchg_gpio.dischg_gpio)) {
+ 		level = gpio_get_value(chip->normalchg_gpio.dischg_gpio);
+ 	} else {
+@@ -291,6 +317,18 @@ int oplus_usbtemp_monitor_common(void *data)
+ 	pr_err("[oplus_usbtemp_monitor_main]:run first!");
+ 
+ 	while (!kthread_should_stop()) {
++		/* Protection drops VBUS, so check recovery before waiting for USB. */
++		if (project == 19721 && chip->dischg_flag) {
++			msleep(2000);
++			oplus_usbtemp_recover_func(chip);
++			if (!chip->dischg_flag) {
++				/* Start a new rise window after a verified disconnect. */
++				count = 0;
++				current_temp_l = chip->usb_temp_l;
++				current_temp_r = chip->usb_temp_r;
++			}
++			continue;
++		}
+ 		if(chip->chg_ops->oplus_usbtemp_monitor_condition != NULL){
+ 			wait_event_interruptible(chip->oplus_usbtemp_wq,chip->chg_ops->oplus_usbtemp_monitor_condition());
+ 		} else {
+@@ -305,10 +343,30 @@ int oplus_usbtemp_monitor_common(void *data)
+ 			return 0;
+ 		}
+ /*chenhongbin@BSP.CHG.usbtemp. 2020/11/14 add for project 19721 usbtemp read */
+-		if (project != 19721)
++		if (project != 19721) {
+ 			get_usb_temp(chip);
+-		 else
+-			chip->chg_ops->get_usbtemp_volt(chip);
++		} else {
++			/*
++			 * Confirm an unavailable sensor before invoking the same
++			 * interlock as a confirmed over-temperature event.
++			 */
++			for (i = 0; i < retry_cnt; i++) {
++				if (i)
++					msleep(RETRY_CNT_DELAY);
++				chip->chg_ops->get_usbtemp_volt(chip);
++				if (!usbtemp_fault_19721(chip))
++					break;
++			}
++			if (i == retry_cnt) {
++				pr_err_ratelimited("USB temperature unavailable or out of range\n");
++				if (!IS_ERR_OR_NULL(chip->normalchg_gpio.dischg_enable)) {
++					chip->dischg_flag = true;
++					oplus_usbtemp_dischg_action(chip);
++				}
++				msleep(MAX_MONITOR_INTERVAL);
++				continue;
++			}
++		}
+ 
+ 		if ((chip->usb_temp_l < USB_50C) && (chip->usb_temp_r < USB_50C)){//get vbus when usbtemp < 50C
+ 			vbus_volt = chip->chg_ops->get_charger_volt();

@@ -1,0 +1,141 @@
+diff --git a/Android.bp b/Android.bp
+index 52bccb4ba9fb3008f31724f8a817abec7b37eecc..3ac98801a24f5f05247dea2676df64328a343bba 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -203,22 +203,21 @@ cc_prebuilt_library_shared {
+ 	soc_specific: true,
+ }
+ 
+-cc_prebuilt_binary {
+-	name: "vendor.dolby.media.c2@1.0-service",
+-	owner: "xiaomi",
+-	target: {
+-		android_arm64: {
+-			srcs: ["proprietary/vendor/bin/hw/vendor.dolby.media.c2@1.0-service"],
+-			shared_libs: ["libbase", "liblog", "libcodec2", "libutils", "android.hardware.media.c2@1.0", "android.hardware.media.c2@1.1", "android.hardware.media.c2@1.2", "libcodec2_hidl@1.0", "libcodec2_hidl@1.1", "libcodec2_hidl@1.2", "libcodec2_vndk", "libhidlbase", "libavservices_minijail", "libbinder", "libcodec2_store_dolby", "libc++", "libc", "libm", "libdl", ],
+-		},
+-	},
+-	compile_multilib: "64",
+-	strip: {
+-		none: true,
+-	},
+-	prefer: true,
+-	relative_install_path: "hw",
+-	soc_specific: true,
++// Build the HIDL wrapper and its caller against the same ComponentStore layout.
++cc_defaults {
++    name: "dolby_codec2_service_defaults",
++    defaults: ["libcodec2-hidl-defaults@1.0"],
++    srcs: ["Codec2Service.cpp"],
++    shared_libs: ["libbinder", "libhidlbase"],
++    compile_multilib: "64",
++    relative_install_path: "hw",
++    soc_specific: true,
++}
++
++cc_binary {
++    name: "vendor.dolby.media.c2@1.0-service",
++    defaults: ["dolby_codec2_service_defaults"],
++    shared_libs: ["libcodec2_store_dolby"],
+ }
+ 
+ cc_prebuilt_library_shared {
+@@ -659,39 +658,10 @@ cc_prebuilt_library_shared {
+     soc_specific: true,
+ }
+ 
+-cc_prebuilt_binary {
++cc_binary {
+     name: "dolbycodec2",
+-    owner: "xiaomi",
+-    target: {
+-        android_arm64: {
+-            srcs: [
+-                "proprietary/vendor/bin/hw/dolbycodec2",
+-            ],
+-            shared_libs: [
+-                "libbase",
+-                "liblog",
+-                "libcodec2",
+-                "libcodec2_vndk",
+-                "libutils",
+-                "android.hardware.media.c2@1.0",
+-                "libcodec2_hidl@1.0",
+-                "libavservices_minijail_vendor",
+-                "libbinder",
+-                "libhidlbase",
+-                "c2.dolby.store",
+-                "libc++",
+-                "libc",
+-                "libm",
+-                "libdl",
+-            ],
+-        },
+-    },
+-    compile_multilib: "64",
+-    strip: {
+-        none: true,
+-    },
+-    prefer: true,
+-    relative_install_path: "hw",
+-    soc_specific: true,
++    defaults: ["dolby_codec2_service_defaults"],
++    cflags: ["-DDOLBY_VISION_STORE"],
++    shared_libs: ["c2.dolby.store"],
+ }
+ 
+diff --git a/Codec2Service.cpp b/Codec2Service.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..c935317f9c792c65b8c1850f616f6d70663e54ff
+--- /dev/null
++++ b/Codec2Service.cpp
+@@ -0,0 +1,49 @@
++// SPDX-License-Identifier: Apache-2.0
++#define LOG_TAG "DolbyCodec2Service"
++
++#include <binder/ProcessState.h>
++#include <codec2/hidl/1.0/ComponentStore.h>
++#include <hidl/HidlTransportSupport.h>
++#include <log/log.h>
++
++#include <csignal>
++#include <cstdlib>
++#include <memory>
++
++namespace android {
++// Both vendor libraries export this factory. Link exactly one per process.
++std::shared_ptr<C2ComponentStore> GetCodec2DolbyComponentStore();
++}
++
++int main() {
++    using android::hardware::media::c2::V1_0::utils::ComponentStore;
++#ifdef DOLBY_VISION_STORE
++    constexpr char kDriver[] = "/dev/hwbinder";
++    constexpr char kInstance[] = "dolby";
++#else
++    constexpr char kDriver[] = "/dev/vndbinder";
++    constexpr char kInstance[] = "default1";
++#endif
++
++    std::signal(SIGPIPE, SIG_IGN);
++    android::ProcessState::initWithDriver(kDriver)->startThreadPool();
++    android::hardware::configureRpcThreadpool(8, true /* callerWillJoin */);
++
++    const auto store = android::GetCodec2DolbyComponentStore();
++    if (!store) {
++        ALOGE("Cannot create %s component store", kInstance);
++        return EXIT_FAILURE;
++    }
++    const auto service = android::sp<ComponentStore>::make(store);
++    if (service->status() != C2_OK) {
++        ALOGE("Cannot initialize %s: %d", kInstance, static_cast<int>(service->status()));
++        return EXIT_FAILURE;
++    }
++    const auto status = service->registerAsService(kInstance);
++    if (status != android::OK) {
++        ALOGE("Cannot register %s: %d", kInstance, status);
++        return EXIT_FAILURE;
++    }
++    android::hardware::joinRpcThreadpool();
++    return EXIT_FAILURE;
++}

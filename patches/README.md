@@ -11,7 +11,10 @@ Directories below `patches/` match paths in the Android checkout. Each `series` 
 | sm7125-common | [0002](device/realme/sm7125-common/0002-update-vintf-compatibility.patch) | Target FCM 7, infer kernel level and enable kernel compatibility checks. | Default and NFC SKU checks passed. |
 | sm7125-common | [0003](device/realme/sm7125-common/0003-fix-recovery-bootdevice.patch) | Package the UFS alias script at the recovery init import path; retain Lineage USB handling. | Cache, boot request clearing and sideload tested. |
 | sm7125-common | [0004](device/realme/sm7125-common/0004-fix-lights-hal-label.patch) | Give the current AIDL lights binary the standard HAL executable label. | Fixed the observed LightsService boot stall. |
+| sm7125-common | [0005](device/realme/sm7125-common/0005-skip-unavailable-bcl-percentage.patch) | Exclude the unreadable charge-percentage zone on SoC ID 407. Keep the battery temperature sensor and existing 443 behavior. | Host test returns all 11 temperatures; device retest pending. |
 | sm7125 kernel | [0000](kernel/realme/sm7125/0000-restore-kernel-baseline.patch) | Restore the original display, power, gauge and WLAN sources. | Original tree ID verified. |
+| sm7125 kernel | [0001](kernel/realme/sm7125/0001-restore-usb-temperature-monitoring.patch) | Restore independent project 19721 USB thermistor conversion, confirm read faults and require valid cool readings and disconnect for recovery. | Simulated IIO, PMIC and GPIO checks; electrical behavior unverified. |
+| hardware/dolby | [0001](hardware/dolby/0001-build-codec2-services-from-source.patch) | Compile both service launchers against the platform HIDL ComponentStore layout while retaining separate vendor factories. | Host registration tests with doubles; Android linking and playback pending. |
 
 `0000` patches preserve the historical baseline. They roll back later changes, including power-management work, and need separate review before any public binary release. Retire one only when deliberately moving the tested baseline. See [source provenance](../docs/SOURCES.md).
 
@@ -27,6 +30,6 @@ python3 scripts/patches.py revert /mnt/lineage --diagnostics
 python3 scripts/patches.py revert /mnt/lineage
 ```
 
-`validate` checks lists and manifests without a checkout. `status` and `check` inspect the same four pinned projects, simulating forward and reverse application with temporary Git indexes. Both report the detected state and fail on conflicts. `apply` is repeatable. Diagnostic application includes the baseline; diagnostic reversal leaves the baseline in place. Full reversal removes all managed changes in reverse order.
+`validate` checks lists and manifests without a checkout. `status` and `check` inspect the same five pinned projects, simulating forward and reverse application with temporary Git indexes. Both report the detected state and fail on conflicts. `apply` is repeatable. Diagnostic application includes the normal series; diagnostic reversal leaves it in place. Full reversal removes all managed changes in reverse order.
 
 Each project must be at its pinned HEAD and either clean or exactly match a complete managed state. Keep unrelated, untracked and staged work elsewhere. Do not run other tools on the same checkout concurrently. On an apply error, the manager attempts to undo only changes made by that invocation. After a power loss or interrupted rollback, inspect `git diff` before repairing any incomplete series. No automatic reset or clean is performed.

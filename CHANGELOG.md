@@ -2,6 +2,7 @@
 
 ## Unreleased — community kit
 
+- Adds candidate fixes for project 19721 USB thermistor readings and recovery, the missing thermal list on SoC ID 407, and the two Dolby Codec2 launchers. Host checks cover the patched logic. Android compilation and hardware validation are pending.
 - Preserves the [tested Android 17 source trees](docs/SOURCES.md) using three pinned mirror inputs, two restoration diffs and six device patches.
 - Adds ordered patch management, optional diagnostics, offline validation and release documentation. The reorganized kit has not yet completed an independent ROM build.
 

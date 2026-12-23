@@ -33,9 +33,18 @@ The script uses a shallow standalone manifest. The local option changes the thre
 
 ## Build and verify
 
+Start from a fresh pinned checkout. A checkout with an older partial patch series will fail the preflight check. Preserve it separately. For the host checks, install Clang and the standard C++ headers. Run the following from the kit:
+
 ```sh
 python3 scripts/patches.py check /mnt/lineage
 python3 tests/check_baseline.py /mnt/lineage
+python3 scripts/patches.py apply /mnt/lineage
+python3 tests/check_health.py /mnt/lineage
+```
+
+The host checks compile selected patched functions with simulated I/O and exercise the two service launchers with Android API doubles. They cannot validate hardware, Android linking, SELinux access or playback. Once the checks pass and a build is authorized, run:
+
+```sh
 bash scripts/build.sh /mnt/lineage
 ```
 
