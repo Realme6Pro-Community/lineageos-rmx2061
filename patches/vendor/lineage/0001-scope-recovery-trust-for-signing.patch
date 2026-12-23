@@ -1,0 +1,15 @@
+diff --git a/config/common.mk b/config/common.mk
+index c3a9eedfd7f6bcef1874a3fd05b03670271f841f..9f1bb4d2aacc07522e70852f49a4eee105dfee43 100644
+--- a/config/common.mk
++++ b/config/common.mk
+@@ -297,8 +297,10 @@ CUSTOM_LOCALES += \
+ PRODUCT_ENFORCE_RRO_EXCLUDED_OVERLAYS += vendor/crowdin/overlay
+ PRODUCT_PACKAGE_OVERLAYS += vendor/crowdin/overlay
+ 
++ifneq ($(TARGET_PRODUCT):$(RMX2061_SIGNING_INPUTS),lineage_RMX2061:true)
+ PRODUCT_EXTRA_RECOVERY_KEYS += \
+     vendor/lineage/build/target/product/security/lineage
++endif
+ 
+ include vendor/lineage/config/version.mk
+ 

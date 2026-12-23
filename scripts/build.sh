@@ -3,10 +3,10 @@
 # No device access. Run from a fresh shell on a dedicated Linux builder.
 set -eo pipefail
 scripts=$(cd "$(dirname "$0")" && pwd)
-src=${1:?Usage: build.sh /absolute/source/path [--vintf-only|--recovery-only|--diagnostics]}
+src=${1:?Usage: build.sh /absolute/source/path [--vintf-only|--recovery-only|--diagnostics|--signing-inputs]}
 mode=${2:-}
 case $mode in
-    ''|--vintf-only|--recovery-only|--diagnostics) ;;
+    ''|--vintf-only|--recovery-only|--diagnostics|--signing-inputs) ;;
     *) echo 'Unknown build mode' >&2; exit 2 ;;
 esac
 jobs=${BUILD_JOBS:-12}
@@ -20,6 +20,15 @@ dest=${RESULTS_DIR:-$HOME/results}
 cd "$src"
 [[ -f .repo/manifest.xml && -f build/envsetup.sh ]] || { echo 'Missing Android checkout' >&2; exit 2; }
 src=$(pwd -P)
+unset RMX2061_SIGNING_INPUTS
+if [[ $mode == --signing-inputs ]]; then
+    kit_status=$(git -C "$scripts" status --porcelain)
+    [[ -z $kit_status ]] || {
+        echo 'Export requires a clean build kit revision.' >&2; exit 2
+    }
+    python3 "$scripts/../tests/check_baseline.py" "$src"
+    export RMX2061_SIGNING_INPUTS=true
+fi
 mkdir -p "$dest"
 run_dir=$(mktemp -d "$dest/RMX2061-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")
 echo "Build results: $run_dir"
@@ -53,6 +62,15 @@ fi
 source build/envsetup.sh
 breakfast RMX2061 userdebug
 [[ $TARGET_PRODUCT == lineage_RMX2061 && $TARGET_BUILD_VARIANT == userdebug ]] || exit 2
+if [[ $mode == --signing-inputs ]]; then
+    avb_args=$(get_build_var BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS)
+    recovery_keys=$(get_build_var PRODUCT_EXTRA_RECOVERY_KEYS)
+    ota_keys=$(get_build_var PRODUCT_EXTRA_OTA_KEYS)
+    if [[ $avb_args == *--set_hashtree_disabled_flag* || $avb_args == *--flags* || -n $recovery_keys$ota_keys ]]; then
+        echo 'Signing profile still has AVB flag overrides or additional trusted keys.' >&2
+        exit 1
+    fi
+fi
 repo manifest -r -o "$run_dir/manifest.xml"
 python3 "$scripts/manifest.py" --resolved "$run_dir/manifest.xml"
 repo status > "$run_dir/source-status.txt"
@@ -74,7 +92,14 @@ if ! grep -q -- '--kernel ' "$vintf_log" || ! grep -q '<manifest .*target-level=
     exit 1
 fi
 if [[ $mode == --vintf-only ]]; then exit 0; fi
-m -j"$jobs" bacon recoveryimage
+if [[ $mode == --signing-inputs ]]; then
+    # The ordinary otatools goal builds individual tools. Request the archive
+    # explicitly, using a fresh dist directory to exclude previous builds.
+    export DIST_DIR="$run_dir/dist"
+    m -j"$jobs" target-files-package otatools-package dist
+else
+    m -j"$jobs" bacon recoveryimage
+fi
 version=$(get_build_var LINEAGE_VERSION)
 [[ $version == 24.0-*-RMX2061 ]] || exit 1
 if [[ $diagnostic == true ]]; then
@@ -99,6 +124,21 @@ grep -Fxq 'ro.product.system.device=RMX2061' "$product_dir/system/build.prop"
 grep -Fxq 'ro.adb.secure=1' "$product_dir/system_ext/etc/build.prop"
 grep -Fxq 'ro.secure=1' "$product_dir/system/build.prop"
 python3 "$scripts/check_recovery.py" "$product_dir/recovery.img"
+if [[ $mode == --signing-inputs ]]; then
+    targets=("$run_dir"/dist/lineage_RMX2061-target_files*.zip)
+    [[ ${#targets[@]} == 1 && -s ${targets[0]} && -s $run_dir/dist/otatools.zip ]] || {
+        echo 'Expected one RMX2061 target-files archive and matching otatools.zip.' >&2; exit 1
+    }
+    mv "${targets[0]}" "$run_dir/target-files.zip"
+    mv "$run_dir/dist/otatools.zip" "$run_dir/otatools.zip"
+    cp "$product_dir/obj/PACKAGING/check_vintf_all_intermediates/kernel_configs.txt" "$run_dir/"
+    python3 "$scripts/signing.py" inventory "$run_dir" --require-signing-profile > "$run_dir/inventory.json"
+    cd "$run_dir"
+    sha256sum target-files.zip otatools.zip kernel_configs.txt manifest.xml build-kit-revision.txt \
+        check_vintf_compatible.log source-status.txt inventory.json > SHA256SUMS
+    echo 'Private signing inputs only. Review inventory.json offline before signing.'
+    exit 0
+fi
 python3 "$scripts/verify-build.py" "$product_dir/lineage-$version.zip"
 cp "$product_dir/lineage-$version.zip" "$product_dir/recovery.img" "$run_dir/"
 cp "$product_dir/vendor/etc/fstab.default" "$run_dir/compiled-fstab.default"

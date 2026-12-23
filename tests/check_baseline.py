@@ -24,9 +24,10 @@ TREES = {
 # Number of normal patches in the hardware-tested series, then the independently
 # generated tree of the current candidate. Leave TREES as the historical record.
 CANDIDATES = {
-    'device/realme/sm7125-common': (5, '259986452c9b9a9012af4d144b45fc736ac86075'),
+    'device/realme/sm7125-common': (5, '45d41e0539fed569f88ef58e83678002b9f8c2a9'),
     'kernel/realme/sm7125': (1, 'a08e456d89bb9eb8ba3480e3d6fa54a9a2d1ebbc'),
     'hardware/dolby': (0, 'dce7c44de98826d450270a46e7419557391dee40'),
+    'vendor/lineage': (0, '4af46f4c97e22d72f75bf66448c308f6df1849d2'),
 }
 
 
@@ -61,6 +62,9 @@ def check(root, tested_only=False):
                 raise SystemExit(f'Baseline mismatch: {path} {pristine} {tree()}')
             for patch in candidate:
                 git(repo, 'apply', '--cached', '--whitespace=nowarn', str(patch), env=env)
+                if path == 'device/realme/sm7125-common' and patch.name.startswith('0005-'):
+                    if tree() != '259986452c9b9a9012af4d144b45fc736ac86075':
+                        raise SystemExit('Thermal candidate tree mismatch')
             result = tree()
             if not tested_only and expected and result != expected:
                 raise SystemExit(f'Candidate mismatch: {path} {result}')

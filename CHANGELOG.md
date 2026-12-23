@@ -2,6 +2,8 @@
 
 ## Unreleased — community kit
 
+- Adds a portable SSH builder workflow with a signing-only build profile, reusable key mappings, temporary key staging, signed OTA and recovery packaging and independent download checks. Real signing and hardware rehearsals are pending.
+- Adds an opt-in private signing input export, a dry-run key mapping review, and a whole-file OTA signature and recovery trust check. Production signing and distribution remain separate maintainer decisions.
 - Adds candidate fixes for project 19721 USB thermistor readings and recovery, the missing thermal list on SoC ID 407, and the two Dolby Codec2 launchers. Host checks cover the patched logic. Android compilation and hardware validation are pending.
 - Preserves the [tested Android 17 source trees](docs/SOURCES.md) using three pinned mirror inputs, two restoration diffs and six device patches.
 - Adds ordered patch management, optional diagnostics, offline validation and release documentation. The reorganized kit has not yet completed an independent ROM build.

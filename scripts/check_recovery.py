@@ -13,7 +13,7 @@ def require(condition, message):
         raise SystemExit('Recovery check failed: ' + message)
 
 
-def ramdisk_files(image):
+def ramdisk_entries(image):
     # RMX2061 uses Android boot header v2 and a gzip-compressed newc archive.
     require(image[:8] == b'ANDROID!' and len(image) <= 96 * 1024**2, 'header or partition size')
     kernel, _, length, _, _, _, _, page, version = struct.unpack_from('<9I', image, 8)
@@ -32,9 +32,14 @@ def ramdisk_files(image):
             return
         offset = (offset + namesize + 3) & ~3
         require(offset + size <= len(data), 'truncated ' + name)
-        if name.endswith(('.rc', '.fstab')) or name == 'prop.default':
-            yield name, data[offset:offset + size].decode()
+        yield name, data[offset:offset + size]
         offset = (offset + size + 3) & ~3
+
+
+def ramdisk_files(image):
+    for name, contents in ramdisk_entries(image):
+        if name.endswith(('.rc', '.fstab')) or name == 'prop.default':
+            yield name, contents.decode()
 
 
 def check(image):

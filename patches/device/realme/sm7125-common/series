@@ -4,3 +4,4 @@
 0003-fix-recovery-bootdevice.patch
 0004-fix-lights-hal-label.patch
 0005-skip-unavailable-bcl-percentage.patch
+0006-enable-avb-for-signing-inputs.patch

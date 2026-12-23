@@ -8,5 +8,6 @@ sudo env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 insta
     bc bison build-essential ccache curl erofs-utils flex g++-multilib gcc-multilib git git-lfs \
     gnupg gperf imagemagick kmod protobuf-compiler python3-protobuf lib32readline-dev lib32z1-dev \
     libdw-dev libelf-dev libgnutls28-dev lz4 libsdl1.2-dev libssl-dev libxml2 libxml2-utils \
-    lzop pngcrush repo rsync schedtool squashfs-tools xsltproc xxd zip unzip zlib1g-dev
+    lzop openjdk-21-jre-headless openssl pngcrush repo rsync schedtool squashfs-tools \
+    util-linux xsltproc xxd zip unzip zlib1g-dev
 echo 'Dependencies installed. Configure Git identity and Git LFS for your build account before repo init.'

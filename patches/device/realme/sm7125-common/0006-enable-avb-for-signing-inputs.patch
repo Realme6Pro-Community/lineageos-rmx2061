@@ -1,0 +1,15 @@
+diff --git a/BoardConfigCommon.mk b/BoardConfigCommon.mk
+index 2eb76bcc3ec41fcfcaa02b3c83ac38d9becf804e..6e1ac22b8bcc3807015e7fc5f93dbeff9685889d 100644
+--- a/BoardConfigCommon.mk
++++ b/BoardConfigCommon.mk
+@@ -8,8 +8,10 @@ COMMON_PATH := device/realme/sm7125-common
+ 
+ # Android Verified Boot
+ BOARD_AVB_ENABLE := true
++ifneq ($(RMX2061_SIGNING_INPUTS),true)
+ BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --set_hashtree_disabled_flag
+ BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 2
++endif
+ BOARD_AVB_RECOVERY_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem
+ BOARD_AVB_RECOVERY_ALGORITHM := SHA256_RSA4096
+ BOARD_AVB_RECOVERY_ROLLBACK_INDEX := $(PLATFORM_SECURITY_PATCH_TIMESTAMP)

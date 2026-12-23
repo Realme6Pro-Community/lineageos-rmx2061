@@ -10,6 +10,7 @@ An Indian RMX2061 booted Android 17 and received an in-place update that removed
 | Understand a fix | [Patch series](patches/README.md) · [Changelog](CHANGELOG.md) |
 | Prepare a test phone | [Installation prerequisites](docs/INSTALL.md) · [Recovery](docs/RECOVERY.md) |
 | Report a problem | [Test checklist](docs/TESTING.md) · [Security reports](SECURITY.md) |
+| Build and sign on a replacement VM | [Builder quick start](docs/BUILDER.md) · [Signing review](docs/SIGNING.md) |
 | Contribute or maintain | [Contributing](CONTRIBUTING.md) · [Release process](docs/RELEASING.md) |
 
 ## Check the kit locally

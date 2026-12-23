@@ -16,6 +16,13 @@ __pycache__/
 /out/
 /results/
 /keys/
+/signing-inputs/
+inventory.json
+signing-review.json
+signing-plan.json
+*.avbpubkey
+*.pkcs12
+*.p8
 *.keystore
 *.pfx
 *.der

@@ -56,7 +56,10 @@ The script validates the build graph, runs `check-vintf-all` with kernel inputs,
 bash scripts/build.sh /mnt/lineage --vintf-only
 bash scripts/build.sh /mnt/lineage --recovery-only
 bash scripts/build.sh /mnt/lineage --diagnostics
+bash scripts/build.sh /mnt/lineage --signing-inputs
 ```
+
+`--signing-inputs` requires a clean kit commit. It builds the private target-files and host tools archives instead of an install ZIP. It enables the RMX2061 signing profile, which omits development AVB flag overrides and the extra recovery certificate. Use a dedicated checkout for this profile. No release keys are needed during compilation. See the [builder quick start](BUILDER.md) and [signing review](SIGNING.md).
 
 For incremental builds keep the checkout and `out/` on persistent storage. Do not re-sync or clean between ordinary builds of the same lock. Default concurrency is 12 jobs. Example for a 16-core, 64 GiB host:
 
