@@ -1,6 +1,8 @@
 # Source provenance and reproducibility
 
-Build 09 was made with kit `f133315c133b0d46449dce5bcea9313d01437ddb`. Its original lock is preserved in history (`git show f133315:build/lineage-24.0.lock.xml`). The [community lock](../manifests/lineage-24.0.lock.xml) retains 1,245 of the 1,247 original commit pins. The [device subset](../manifests/RMX2061.xml) derives from [realme-atoll/RMX2061-manifest](https://github.com/realme-atoll/RMX2061-manifest/tree/9d4d1eb2b0aa9bdfc28652efd6e43f01bf9e81f8). The platform comes from [LineageOS](https://github.com/LineageOS/android/tree/lineage-24.0) and [AOSP](https://android.googlesource.com/).
+Build 09's original build record identifies kit `f133315c133b0d46449dce5bcea9313d01437ddb`. After correcting Git attribution, the identical tree in this repository is `b64bd798d9cf133be885766f1ea95abda7062ef1`. Retrieve its lock with `git show b64bd79:build/lineage-24.0.lock.xml`.
+
+The [community lock](../manifests/lineage-24.0.lock.xml) retains 1,245 of the 1,247 original commit pins. The [device subset](../manifests/RMX2061.xml) derives from [realme-atoll/RMX2061-manifest](https://github.com/realme-atoll/RMX2061-manifest/tree/9d4d1eb2b0aa9bdfc28652efd6e43f01bf9e81f8). The platform comes from [LineageOS](https://github.com/LineageOS/android/tree/lineage-24.0) and [AOSP](https://android.googlesource.com/).
 
 ## Pristine mirrors
 
