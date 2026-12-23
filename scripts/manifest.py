@@ -55,16 +55,21 @@ def validate(lock=LOCK, device=DEVICE, resolved=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--resolved', type=Path)
-    parser.add_argument('--local-mirrors', type=Path, help='Directory containing the three bare repos')
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument('--local-mirrors', type=Path, help='Directory containing the three bare repos')
+    source.add_argument('--upstream', action='store_true', help='Fetch the same pins directly from realme-atoll')
     parser.add_argument('--output', type=Path, help='Write standalone input for repo init')
     args = parser.parse_args()
     try:
         pins = validate(resolved=args.resolved)
-        if args.local_mirrors and not args.output:
-            parser.error('--local-mirrors requires --output')
+        if (args.local_mirrors or args.upstream) and not args.output:
+            parser.error('Source overrides require --output')
         if args.output:
             tree = ET.parse(LOCK)
-            if args.local_mirrors:
+            if args.upstream:
+                for item in tree.findall("project[@remote='community']"):
+                    item.set('remote', 'realme-atoll')
+            elif args.local_mirrors:
                 directory = args.local_mirrors.resolve()
                 for item in tree.findall("project[@remote='community']"):
                     repo = directory / (item.get('name') + '.git')

@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 set -eo pipefail
 scripts=$(cd "$(dirname "$0")" && pwd)
-src=${1:?Usage: sync.sh /absolute/empty/source/path [--local-mirrors DIRECTORY]}
+src=${1:?Usage: sync.sh /absolute/empty/source/path [--upstream | --local-mirrors DIRECTORY]}
 shift
 [[ $src == /* && $src != *' '* && $(uname -sm) == 'Linux x86_64' && $EUID != 0 ]] || {
     echo 'Use an absolute path without spaces on an unprivileged Linux x86-64 builder.' >&2
     exit 2
 }
-if (( $# )) && [[ $# != 2 || $1 != --local-mirrors ]]; then
-    echo 'Expected --local-mirrors DIRECTORY' >&2
+if (( $# )) && [[ ! ( $# == 1 && $1 == --upstream ) && ! ( $# == 2 && $1 == --local-mirrors ) ]]; then
+    echo 'Expected --upstream or --local-mirrors DIRECTORY' >&2
     exit 2
 fi
 mkdir -p "$src"

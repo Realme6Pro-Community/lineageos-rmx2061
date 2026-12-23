@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
@@ -109,6 +110,16 @@ class PatchTests(unittest.TestCase):
 
 
 class ManifestTests(unittest.TestCase):
+    def test_upstream_preserves_pins(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / 'review.xml'
+            subprocess.run([sys.executable, manifest.__file__, '--upstream', '--output', str(output)],
+                           check=True, capture_output=True)
+            manifest.validate(resolved=output)
+            projects = manifest.projects(ET.parse(output).getroot())
+            for path in manifest.projects(ET.parse(manifest.DEVICE).getroot()):
+                self.assertEqual(projects[path].get('remote'), 'realme-atoll')
+
     def test_document_links(self):
         for folder in ('', 'docs', 'patches', 'patches/diagnostics'):
             for page in (manifest.ROOT / folder).glob('*.md'):

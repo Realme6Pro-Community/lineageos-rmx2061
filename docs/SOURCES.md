@@ -4,6 +4,8 @@ Build 09 was made with kit `f133315c133b0d46449dce5bcea9313d01437ddb`. Its origi
 
 ## Pristine mirrors
 
+**Private review status:** the organization names are reserved. The original device history includes compiled kernels and device trees under `prebuilt/`. Two common-tree media XMLs and two QTI init scripts carry proprietary notices. The kernel history includes legacy firmware, and `drivers/staging/fw-api/hw/qca6390/v1/tlv_tag_def.h` contains conflicting distribution language. Keep these histories local until permissions are verified. The `--upstream` option explicitly selects the original hosts for these three projects without changing a single pin. If a commit disappears, use the verified local archives; do not switch to a moving branch.
+
 The three `community` projects use their original repository names. Preserve upstream commits, branches, copyright headers and attribution. Import only reviewed history into the community organization. Keep all downstream changes in this kit. Never force-sync upstream or push a patched working tree into a mirror. Keep prior released pins reachable when adding new versions.
 
 | Source | Build 09 original commit | Community input commit |

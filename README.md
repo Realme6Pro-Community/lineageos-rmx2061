@@ -23,4 +23,4 @@ python3 -m unittest discover -s tests -v
 
 These commands need neither an Android checkout nor a phone. Normal builds use two source restoration patches and six device fixes. [Boot diagnostics](patches/diagnostics/README.md) are opt-in. No normal series changes the Android framework.
 
-The three community mirror URLs in the manifests are reserved for publication. Until they are live, use the [local mirror option](docs/BUILD.md). This kit does not bundle vendor binaries or signing keys. See [license](LICENSE) and [attribution](NOTICE).
+The three private mirror repositories are empty pending review of historical binaries and conflicting file notices. Use [the upstream or local mirror option](docs/BUILD.md) during review. Both keep the same pinned revisions. This kit does not bundle vendor binaries or signing keys. See [license](LICENSE) and [attribution](NOTICE).

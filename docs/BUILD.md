@@ -15,12 +15,17 @@ python3 scripts/patches.py validate
 Choose **one** initial sync into an empty, writable, absolute directory without spaces. The checked-in lock already includes the device projects. Do not add a second local manifest.
 
 ```sh
-# Before publication: use a local parent directory with the three bare *.git mirrors.
+# Reviewers: use the existing realme-atoll remotes with the exact community pins.
+bash scripts/sync.sh /mnt/lineage --upstream
+```
+
+```sh
+# Maintainers: use the local parent directory with the three bare *.git mirrors.
 bash scripts/sync.sh /mnt/lineage --local-mirrors /absolute/path/to/Realme6Pro-Community
 ```
 
 ```sh
-# After publication: use the organization URLs in the lock.
+# Only once the three mirrors are populated: use the organization URLs in the lock.
 bash scripts/sync.sh /mnt/lineage
 ```
 
