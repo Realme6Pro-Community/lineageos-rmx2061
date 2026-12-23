@@ -4,14 +4,14 @@ Directories below `patches/` match paths in the Android checkout. Each `series` 
 
 | Project | Patch | Why it exists | Evidence |
 | --- | --- | --- | --- |
-| RMX2061 | [0001](device/realme/RMX2061/0001-use-lineage-camera.patch) | Select Aperture because the optional Oplus bundle isn't in the manifest. | App present on Build 08. |
-| RMX2061 | [0002](device/realme/RMX2061/0002-fix-display-cutout.patch) | Keep the status-bar inset without drawing a black rectangle over the camera pill. | Corrected on Build 09. |
-| sm7125-common | [0000](device/realme/sm7125-common/0000-restore-build-09.patch) | Restore the original OTG, charger, policy and Wi-Fi inputs after upstream history changed. | Original tree ID verified. |
+| RMX2061 | [0001](device/realme/RMX2061/0001-use-lineage-camera.patch) | Select Aperture because the optional Oplus bundle isn't in the manifest. | App present on the test phone. |
+| RMX2061 | [0002](device/realme/RMX2061/0002-fix-display-cutout.patch) | Keep the status-bar inset without drawing a black rectangle over the camera pill. | Confirmed in portrait on RMX2061. |
+| sm7125-common | [0000](device/realme/sm7125-common/0000-restore-device-baseline.patch) | Restore the original OTG, charger, policy and Wi-Fi inputs after upstream history changed. | Original tree ID verified. |
 | sm7125-common | [0001](device/realme/sm7125-common/0001-enable-file-based-encryption.patch) | Restore file and metadata encryption options for F2FS. | Android reported both enabled. |
 | sm7125-common | [0002](device/realme/sm7125-common/0002-update-vintf-compatibility.patch) | Target FCM 7, infer kernel level and enable kernel compatibility checks. | Default and NFC SKU checks passed. |
 | sm7125-common | [0003](device/realme/sm7125-common/0003-fix-recovery-bootdevice.patch) | Package the UFS alias script at the recovery init import path; retain Lineage USB handling. | Cache, boot request clearing and sideload tested. |
 | sm7125-common | [0004](device/realme/sm7125-common/0004-fix-lights-hal-label.patch) | Give the current AIDL lights binary the standard HAL executable label. | Fixed the observed LightsService boot stall. |
-| sm7125 kernel | [0000](kernel/realme/sm7125/0000-restore-build-09.patch) | Restore the original display, power, gauge and WLAN sources. | Original tree ID verified. |
+| sm7125 kernel | [0000](kernel/realme/sm7125/0000-restore-kernel-baseline.patch) | Restore the original display, power, gauge and WLAN sources. | Original tree ID verified. |
 
 `0000` patches preserve the historical baseline. They roll back later changes, including power-management work, and need separate review before any public binary release. Retire one only when deliberately moving the tested baseline. See [source provenance](../docs/SOURCES.md).
 

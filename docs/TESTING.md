@@ -2,7 +2,7 @@
 
 Record the model, region, prior firmware, kit commit, ZIP digest, install route and whether the check was observed, reported by a tester, failed or untested. Keep private logs and identifiers off public issues.
 
-**Build 09 evidence:** Build 08 → 09 in-place upgrade on one RMX2061. Boot completed; file and metadata encryption, enforcing SELinux and the lights HAL were observed. Owner confirmed the rectangular camera mask disappeared. Build 08 exposed 60/90 Hz modes and passed preliminary owner testing. Check [open issues](KNOWN-ISSUES.md) before repeating tests.
+**On-device evidence:** One RMX2061 completed an in-place upgrade from a diagnostic ROM to the [tested Android 17 baseline](SOURCES.md). Boot completed with file and metadata encryption enabled, SELinux enforcing and the lights HAL registered. The tester confirmed the rectangular camera mask disappeared. The earlier diagnostic ROM exposed 60/90 Hz modes. Check [open issues](KNOWN-ISSUES.md) before repeating tests.
 
 For each release candidate:
 

@@ -2,17 +2,12 @@
 
 ## Unreleased — community kit
 
-- Preserves the tested Build 09 source content using three pinned mirror inputs, two restoration diffs and six device patches.
+- Preserves the [tested Android 17 source trees](docs/SOURCES.md) using three pinned mirror inputs, two restoration diffs and six device patches.
 - Adds ordered patch management, optional diagnostics, offline validation and release documentation. The reorganized kit has not yet completed an independent ROM build.
 
-## Development milestones
+## RMX2061 changes tested on one handset
 
-| Build | Result |
-| --- | --- |
-| 09 (`b64bd79`, incremental `1797977230`) | Removed boot instrumentation and the black camera cutout rectangle. Successful in-place update on one RMX2061. See [source provenance](docs/SOURCES.md) and [known issues](docs/KNOWN-ISSUES.md). |
-| 08 | Fixed the AIDL lights executable label. First verified Android 17 boot. |
-| 05–07 | Instrumented early boot and traced a repeating watchdog timeout to `LightsService`. |
-| 04 | Fixed the recovery UFS link and confirmed partition access and normal reboot. Android stalled during startup. |
-| 01–03 | Restored encryption options and resolved VINTF compatibility. Build 03 recovery lacked the UFS alias; do not use it. |
-
-These are internal test identifiers, not public release tags.
+- Restored file and metadata encryption settings and passed Android 17 VINTF checks.
+- Restored the UFS partition link in recovery and verified sideload access and normal reboot.
+- Traced a watchdog timeout to `LightsService` and corrected the AIDL executable label. Android then completed startup.
+- Removed temporary boot instrumentation and the black camera mask in an in-place update. See [known issues](docs/KNOWN-ISSUES.md).

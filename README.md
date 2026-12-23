@@ -2,7 +2,7 @@
 
 Unofficial Android 17 community build kit. Independent of LineageOS and realme. **Developer preview · RMX2061 only · no public ROM release yet.**
 
-Build 09 completed boot on one Indian RMX2061, updated in place from Build 08 and fixed the black rectangle around the dual selfie cameras. The phone reported SELinux enforcing, file and metadata encryption, and a 90 Hz display. The tested build uses development keys and disabled AVB checks. Keep the bootloader unlocked. Read the [known issues](docs/KNOWN-ISSUES.md) before considering device testing.
+An Indian RMX2061 booted Android 17 and received an in-place update that removed the black rectangle around the dual selfie cameras. The phone reported SELinux enforcing, file and metadata encryption, and a 90 Hz display. The tested ROM uses development keys and disabled AVB checks. Keep the bootloader unlocked. Read the [known issues](docs/KNOWN-ISSUES.md) before considering device testing.
 
 | I want to… | Start here |
 | --- | --- |

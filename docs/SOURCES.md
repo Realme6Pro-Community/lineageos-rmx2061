@@ -1,6 +1,6 @@
 # Source provenance and reproducibility
 
-Build 09's original build record identifies kit `f133315c133b0d46449dce5bcea9313d01437ddb`. After correcting Git attribution, the identical tree in this repository is `b64bd798d9cf133be885766f1ea95abda7062ef1`. Retrieve its lock with `git show b64bd79:build/lineage-24.0.lock.xml`.
+The tested RMX2061 Android 17 ROM (Android incremental ID `1797977230`) corresponds to kit commit `00fdf80897ba50c27669fc9b9e60d1442f9ed17b`. Retrieve its original source lock with `git show 00fdf80:build/lineage-24.0.lock.xml`.
 
 The [community lock](../manifests/lineage-24.0.lock.xml) retains 1,245 of the 1,247 original commit pins. The [device subset](../manifests/RMX2061.xml) derives from [realme-atoll/RMX2061-manifest](https://github.com/realme-atoll/RMX2061-manifest/tree/9d4d1eb2b0aa9bdfc28652efd6e43f01bf9e81f8). The platform comes from [LineageOS](https://github.com/LineageOS/android/tree/lineage-24.0) and [AOSP](https://android.googlesource.com/).
 
@@ -10,7 +10,7 @@ The [community lock](../manifests/lineage-24.0.lock.xml) retains 1,245 of the 1,
 
 The three `community` projects use their original repository names. Preserve upstream commits, branches, copyright headers and attribution. Import only reviewed history into the community organization. Keep all downstream changes in this kit. Never force-sync upstream or push a patched working tree into a mirror. Keep prior released pins reachable when adding new versions.
 
-| Source | Build 09 original commit | Community input commit |
+| Source | Original tested revision | Community input commit |
 | --- | --- | --- |
 | [Device](https://github.com/realme-atoll/android_device_realme_RMX2061) | `bc8b8d955616389a230fa9cd0719d972047f0a71` | Same (`lineage/24.0`) |
 | [Common](https://github.com/realme-atoll/android_device_realme_sm7125-common) | `1cf1e040622923dab9ad4a2ca88ad51926c3fcc4` | `f8ac852ddc1a87dcfa0370f71c3483256df94cc9` (`android/17`) |
@@ -18,7 +18,7 @@ The three `community` projects use their original repository names. Preserve ups
 
 The common and kernel pins stopped fetching upstream. Their original shallow snapshots retained the Git objects at the tips but lacked full parent history. The two `0000` patches are text diffs from reachable commits to those exact archived trees. The source files and modes are restored, not the missing ancestry or commit IDs. Both baseline merge commits were authored by Nikhil Suryavanshi. Retain attribution to all original contributors.
 
-[Baseline checks](../tests/check_baseline.py) compare the restored trees and the result of applying the six regular fixes against Build 09's recorded source diffs. This cannot guarantee a byte-identical signed ROM: timestamps, toolchains, signing material and kernel local-version metadata can vary. An independent Linux build and hardware retest are still required.
+[Baseline checks](../tests/check_baseline.py) compare the restored trees and the result of applying the six regular fixes against the recorded source diffs for the tested ROM. This cannot guarantee a byte-identical signed ROM: timestamps, toolchains, signing material and kernel local-version metadata can vary. An independent Linux build and hardware retest are still required.
 
 ## External inputs
 

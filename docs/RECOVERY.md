@@ -12,7 +12,7 @@ RMX2061 has a separate recovery partition and a single OS slot. The recovery ima
 
 | Symptom | Response |
 | --- | --- |
-| Cache or `misc` missing; boot request won't clear | Stop. Build 03 lacked the UFS link. Never install from it. Verify the matching recovery and `/dev/block/bootdevice/by-name/` paths before continuing. |
+| Cache or `misc` missing; boot request won't clear | Stop. A missing UFS link can cause a recovery loop. Verify the matching recovery and `/dev/block/bootdevice/by-name/` paths before continuing. |
 | Recovery cannot mount `/data` | Encrypted raw userdata can appear unreadable to recovery. Never format it just to clear a warning. |
 | ZIP rejected or interrupted | Record the error privately, verify the package, source build and recovery trust. A reset does not reinstall the OS. |
 | Stuck in animation or repeatedly restarting | After installation has finished, collect the relevant error and timestamps before further normal boots. Follow the release-specific fallback procedure only if it has been validated. |

@@ -1,6 +1,6 @@
 # Installation prerequisites — RMX2061
 
-**Stop before flashing.** There is no approved community installation package yet. Build 09 was an in-place development update. A clean install of the future signed release from a documented stock firmware version and a complete rollback still need testing. This page records the process to validate, not authorization to install an old test build.
+**Stop before flashing.** There is no approved community installation package yet. An in-place development update succeeded on one RMX2061. A clean install of the future signed release from a documented stock firmware version and a complete rollback still need testing.
 
 ## Before any installation
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Derived from realme-atoll/RMX2061-manifest@9d4d1eb2b0aa9bdfc28652efd6e43f01bf9e81f8.
-     Two baseline patches restore the superseded Build 09 trees. See docs/SOURCES.md. -->
+     Two baseline patches restore the tested device and kernel trees. See docs/SOURCES.md. -->
 <manifest>
   <remote name="community" fetch="https://github.com/Realme6Pro-Community/" />
   <remote name="realme-atoll" fetch="https://github.com/realme-atoll/" />

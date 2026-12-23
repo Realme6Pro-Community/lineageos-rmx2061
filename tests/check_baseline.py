@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Check Build 09 tree IDs using Git's temporary index; no checkout changes."""
+"""Check the tested RMX2061 tree IDs in a temporary Git index."""
 import os
 from pathlib import Path
 import sys
@@ -9,7 +9,7 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from patches import ROOT, git, load_series, validate
 
-# Original upstream tree (before device patches), then the Build 09 source tree.
+# Original upstream tree (before device patches), then the tested source tree.
 TREES = {
     'device/realme/RMX2061': ('de144eca135c34adfaa8a776ff1169f246dd2079',
                             'b2343816c2db2e5e0f9480e99a7580de964c1e14'),
