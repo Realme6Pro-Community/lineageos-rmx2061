@@ -48,7 +48,8 @@ class SigningTests(unittest.TestCase):
         self.tools['framework/signapk.jar'] = 'fixture'
         self.tf = {
             'SYSTEM/build.prop': 'ro.product.system.device=RMX2061\nro.build.version.sdk=37\n'
-                                 'ro.build.version.incremental=123\n',
+                                 'ro.build.version.incremental=123\n'
+                                 f'lineage.updater.uri={signing.FEED_URL}\n',
             'SYSTEM/etc/security/otacerts.zip': 'fixture',
             'RECOVERY/RAMDISK/system/etc/security/otacerts.zip': 'fixture',
             'IMAGES/boot.img': 'fixture', 'IMAGES/recovery.img': 'fixture', 'IMAGES/dtbo.img': 'fixture',
@@ -64,13 +65,16 @@ class SigningTests(unittest.TestCase):
             'META/apkcerts.txt': 'name="A.apk" certificate="dev/platform.x509.pem" '
                                  'private_key="dev/platform.pk8" compressed="gz" partition="system"\n'
                                  'name="B.apk" certificate="PRESIGNED" private_key=""\n'
-                                 'name="C.apk" certificate="EXTERNAL" private_key=""\n',
+                                 'name="C.apk" certificate="EXTERNAL" private_key=""\n'
+                                 'name="Updater.apk" certificate="dev/platform.x509.pem" '
+                                 'private_key="dev/platform.pk8" partition="system_ext"\n',
             'META/apexkeys.txt': 'name="media.apex" public_key="media.avbpubkey" private_key="media.pem" '
                                  'container_certificate="dev/testkey.x509.pem" '
                                  'container_private_key="dev/testkey.pk8" partition="system"\n'
                                  'name="shim.apex" public_key="PRESIGNED" private_key="PRESIGNED" '
                                  'container_certificate="PRESIGNED" container_private_key="PRESIGNED"\n',
             'SYSTEM/app/A/A.apk.gz': 'a', 'PRODUCT/app/B/B.apk': 'b', 'VENDOR/app/C/C.apk': 'c',
+            'SYSTEM_EXT/priv-app/Updater/Updater.apk': 'updater',
             'SYSTEM/apex/media.capex': 'media', 'SYSTEM/apex/shim.apex': 'shim',
         }
 

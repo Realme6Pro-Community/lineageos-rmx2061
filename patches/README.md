@@ -6,6 +6,7 @@ Directories below `patches/` match paths in the Android checkout. Each `series` 
 | --- | --- | --- | --- |
 | RMX2061 | [0001](device/realme/RMX2061/0001-use-lineage-camera.patch) | Select Aperture because the optional Oplus bundle isn't in the manifest. | App present on the test phone. |
 | RMX2061 | [0002](device/realme/RMX2061/0002-fix-display-cutout.patch) | Keep the status-bar inset without drawing a black rectangle over the camera pill. | Confirmed in portrait on RMX2061. |
+| RMX2061 | [0003](device/realme/RMX2061/0003-use-community-ota-feed.patch) | Point the signing profile's LineageOS Updater at the stable GitHub feed. | Product selection and feed format tested locally. Hardware OTA test pending. |
 | sm7125-common | [0000](device/realme/sm7125-common/0000-restore-device-baseline.patch) | Restore the original OTG, charger, policy and Wi-Fi inputs after upstream history changed. | Original tree ID verified. |
 | sm7125-common | [0001](device/realme/sm7125-common/0001-enable-file-based-encryption.patch) | Restore file and metadata encryption options for F2FS. | Android reported both enabled. |
 | sm7125-common | [0002](device/realme/sm7125-common/0002-update-vintf-compatibility.patch) | Target FCM 7, infer kernel level and enable kernel compatibility checks. | Default and NFC SKU checks passed. |

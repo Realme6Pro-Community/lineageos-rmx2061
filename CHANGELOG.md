@@ -2,6 +2,7 @@
 
 ## Unreleased — community kit
 
+- Adds a GitHub update feed for future signed builds and checks that a proposed update is newer, signed by the same certificate and compatible with the RMX2061 channel. The initial feed advertises no downloads.
 - Adds disposable key setup, encrypted age backups and local restore verification. The Mac can use an archive directly when signing on a trusted builder.
 - Adds a portable SSH builder workflow with a signing-only build profile, reusable key mappings, temporary key staging, signed OTA and recovery packaging and independent download checks. Real signing and hardware rehearsals are pending.
 - Adds an opt-in private signing input export, a dry-run key mapping review, and a whole-file OTA signature and recovery trust check. Production signing and distribution remain separate maintainer decisions.

@@ -20,6 +20,8 @@ The common and kernel pins stopped fetching upstream. Their original shallow sna
 
 [Baseline checks](../tests/check_baseline.py) verify the original restored trees and six tested fixes first. A second set of tree IDs covers the subsequent thermal HAL, kernel USB monitor, Dolby service and signing-profile changes. The common tree is also checked immediately before the signing conditional. `--tested-only` checks the preserved four-project snapshot without the new patches. These checks cannot guarantee a byte-identical signed ROM: timestamps, toolchains, signing material and kernel local-version metadata can vary. An independent Linux build and hardware retest are still required.
 
+The signing profile also changes the device product makefile to select the [community OTA feed](OTA.md). Baseline verification checks the original device tree after its two tested patches, then checks the tree with the conditional feed setting separately.
+
 The USB patch adapts the [Realme Android R project 19721 reader](https://github.com/realme-kernel-opensource/realme_6pro_7pro_8pro_X2-AndroidR-kernel-source/blob/14ebd408cef784a3f60ba52d0892b46fe85e1a5a/drivers/power/oppo/charger_ic/oplus_battery_msm7125_R.c#L10615-L10753) from before kernel change `1a320ce99ba7`. It uses the existing Oplus NTC table and divider definitions in `op_charge.h`. It changes sampling error handling and recovery independently of the vendor charging limits. The Dolby patch uses the [pinned Codec2 HIDL service defaults](https://github.com/LineageOS/android_frameworks_av/blob/a4cbc7eac824fcf845a8115d23b76807e94fa8d3/media/codec2/hal/hidl/1.0/utils/Android.bp) and replaces only the launcher modules. Both proprietary stores remain external.
 
 ## External inputs

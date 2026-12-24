@@ -25,4 +25,4 @@ gh release create "$TAG" --repo Realme6Pro-Community/lineageos-rmx2061 \
   --notes-file release-notes.md "$ROM" recovery.img SHA256SUMS SHA256SUMS.sig manifest.xml
 ```
 
-The notes should list device and firmware requirements, upgrade and rollback routes, signing-certificate fingerprint, verification instructions, corresponding source link, changes, risks and known issues. Review the staged files manually before a separate publication decision. No automatic updater infrastructure is assumed.
+The notes should list device and firmware requirements, upgrade and rollback routes, signing-certificate fingerprint, verification instructions, corresponding source link, changes, risks and known issues. Review the staged files manually before a separate publication decision. Advertising a published asset in the [update feed](OTA.md) requires a separate review.

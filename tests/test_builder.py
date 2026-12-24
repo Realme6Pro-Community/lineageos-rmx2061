@@ -192,6 +192,8 @@ sys.stdout.buffer.write(b'ota')
             if name == 'sign_target_files_apks':
                 self.assertIn(f'dev/platform={self.keys}/platform', args)
                 payload = {'IMAGES/' + k: v for k, v in images.items()}
+                payload['SYSTEM/build.prop'] = f'lineage.updater.uri={signing.FEED_URL}\n'
+                payload['SYSTEM_EXT/priv-app/Updater/Updater.apk'] = 'fixture'
                 for p in ('SYSTEM', 'RECOVERY/RAMDISK/system'):
                     payload[p + '/etc/security/otacerts.zip'] = certs
                 args[-1].write_bytes(fixtures.archive(payload))

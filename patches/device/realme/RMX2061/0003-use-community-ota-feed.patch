@@ -1,0 +1,17 @@
+diff --git a/lineage_RMX2061.mk b/lineage_RMX2061.mk
+index 5acd6f3638d1d00e602be4723e317b11c53102a8..05dd179efe616a84d5f14502cd0f26ac129c6010 100644
+--- a/lineage_RMX2061.mk
++++ b/lineage_RMX2061.mk
+@@ -25,6 +25,12 @@ PRODUCT_MANUFACTURER := realme
+ PRODUCT_SYSTEM_NAME := RMX2061
+ PRODUCT_SYSTEM_DEVICE := RMX2061
+ 
++# Only signed candidates should check the community update feed.
++ifeq ($(RMX2061_SIGNING_INPUTS),true)
++PRODUCT_SYSTEM_PROPERTIES += \
++    lineage.updater.uri=https://raw.githubusercontent.com/Realme6Pro-Community/lineageos-rmx2061/main/ota.json
++endif
++
+ PRODUCT_GMS_CLIENTID_BASE := android-realme
+ 
+ PRODUCT_BUILD_PROP_OVERRIDES += \

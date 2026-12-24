@@ -18,7 +18,7 @@ from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
 
 from manifest import ROOT
-from signing import check_zip, digest, inventory, key_files, plan, read, require, unique
+from signing import FEED_URL, check_zip, digest, inventory, key_files, plan, properties, read, require, unique
 from verify_ota_trust import der
 
 MAX_KEY = 128 * 1024
@@ -123,6 +123,9 @@ def sign(folder, work, keys, review, commands):
 
     invoke('sign_target_files_apks', folder / 'target-files.zip', signed)
     with ZipFile(signed) as z:
+        require(properties(z, 'SYSTEM/build.prop').get('lineage.updater.uri') == FEED_URL
+                and 'SYSTEM_EXT/priv-app/Updater/Updater.apk' in z.namelist(),
+                'Signed target files lost the community Updater configuration')
         for name in ('SYSTEM/etc/security/otacerts.zip', 'RECOVERY/RAMDISK/system/etc/security/otacerts.zip'):
             with ZipFile(io.BytesIO(read(z, name))) as store:
                 check_zip(store, [])

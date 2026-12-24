@@ -11,6 +11,9 @@ from zipfile import BadZipFile, ZipFile
 
 from manifest import validate
 
+REPOSITORY = 'Realme6Pro-Community/lineageos-rmx2061'
+FEED_URL = f'https://raw.githubusercontent.com/{REPOSITORY}/main/ota.json'
+
 
 def require(ok, message):
     if not ok:
@@ -48,7 +51,8 @@ def properties(archive, name):
         if not line.strip() or line.lstrip().startswith('#') or '=' not in line:
             continue
         key, value = map(str.strip, line.split('=', 1))
-        if name == 'META/misc_info.txt' or key.startswith(('ro.build.version.', 'ro.product.system.device')):
+        if name == 'META/misc_info.txt' or key.startswith(('ro.build.version.', 'ro.product.system.device',
+                                                          'lineage.updater.uri')):
             require(result.get(key, value) == value, f'Conflicting {key} in {name}')
         result[key] = value
     return result
@@ -160,6 +164,8 @@ def inspect_target(tf):
     flags = {p: vbmeta_flags(read(tf, 'IMAGES/' + p + '.img', 65536)) for p in ('vbmeta', 'vbmeta_system')}
     data = packages(tf)
     data.update(incremental=build, ota=ota, avb=avb, vbmeta_flags=flags,
+                updater_uri=props.get('lineage.updater.uri', ''),
+                updater_included='SYSTEM_EXT/priv-app/Updater/Updater.apk' in tf.namelist(),
                 avb_args=misc.get('avb_vbmeta_args', ''),
                 device_extension='META/releasetools.py' in tf.namelist())
     return data
@@ -207,6 +213,8 @@ def inventory(folder):
 
 def policy_blockers(data):
     blockers = []
+    if data.get('updater_uri') != FEED_URL or not data.get('updater_included'):
+        blockers.append('missing Updater or unexpected community feed URL')
     if any(data['vbmeta_flags'].values()) or re.search(r'--(?:set_hashtree_disabled_flag|flags)\b', data['avb_args']):
         blockers.append('nonzero or overridden input AVB flags')
     if len(data['ota']['trusted']) != 1 or data['ota']['extra_ota'] or data['ota']['extra_recovery']:

@@ -24,6 +24,7 @@ TREES = {
 # Number of normal patches in the hardware-tested series, then the independently
 # generated tree of the current candidate. Leave TREES as the historical record.
 CANDIDATES = {
+    'device/realme/RMX2061': (2, '3830b71751eabe8c81d8d17b65e44c6650f36261'),
     'device/realme/sm7125-common': (5, '45d41e0539fed569f88ef58e83678002b9f8c2a9'),
     'kernel/realme/sm7125': (1, 'a08e456d89bb9eb8ba3480e3d6fa54a9a2d1ebbc'),
     'hardware/dolby': (0, 'dce7c44de98826d450270a46e7419557391dee40'),

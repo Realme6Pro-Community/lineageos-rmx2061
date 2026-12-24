@@ -23,7 +23,7 @@ On the VM configure Git identity, run `git lfs install --skip-repo`, and use [th
 bash ~/rmx-kit/scripts/sync.sh /mnt/lineage --upstream
 ```
 
-Keep the deployment separate from the Android source tree. An older checkout with applied patches or superseded pins must be preserved separately. Use the [host checks](BUILD.md#build-and-verify) on the new source tree.
+Keep the deployment separate from the Android source tree. An older checkout with applied patches or superseded pins must be preserved separately. Use the [host checks](BUILD.md#build-and-verify) on the new source tree. The signing profile embeds the [RMX2061 update feed](OTA.md). Preserve the same reviewed signing identities across upgrades.
 
 ## Each build
 
