@@ -132,10 +132,11 @@ if [[ $mode == --signing-inputs ]]; then
     mv "${targets[0]}" "$run_dir/target-files.zip"
     mv "$run_dir/dist/otatools.zip" "$run_dir/otatools.zip"
     cp "$product_dir/obj/PACKAGING/check_vintf_all_intermediates/kernel_configs.txt" "$run_dir/"
+    python3 "$scripts/apex_inventory.py" "$run_dir/target-files.zip" "$ANDROID_HOST_OUT/bin" > "$run_dir/nested-apks.json"
     python3 "$scripts/signing.py" inventory "$run_dir" --require-signing-profile > "$run_dir/inventory.json"
     cd "$run_dir"
     sha256sum target-files.zip otatools.zip kernel_configs.txt manifest.xml build-kit-revision.txt \
-        check_vintf_compatible.log source-status.txt inventory.json > SHA256SUMS
+        check_vintf_compatible.log source-status.txt nested-apks.json inventory.json > SHA256SUMS
     echo 'Private signing inputs only. Review inventory.json offline before signing.'
     exit 0
 fi

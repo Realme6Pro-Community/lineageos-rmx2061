@@ -2,7 +2,7 @@
 
 Run `python3 scripts/builder.py --help` on the Mac. Use the same SSH alias for any replacement Linux x86-64 VM. The builder command does not provision a cloud account, start or stop a VM, create keys, access a vault, flash a phone or publish a release. See [local key management](KEYS.md) for the disposable rehearsal and encrypted backup.
 
-**Rehearsal required.** The transport and signing stages have been tested locally with fixtures. Use disposable signing material for the first complete Android run. Review the [release gates](RELEASING.md) before using permanent keys.
+**Development status.** A disposable signing rehearsal produced a full OTA and matching recovery from an incremental Linux build. The run used an isolated checkout view, a corrected signing inventory and additional private verification scripts. A clean production build, hardware migration and end-to-end update remain untested. Review the [release gates](RELEASING.md) before using permanent keys.
 
 ## Once per builder
 
@@ -36,7 +36,7 @@ python3 scripts/builder.py "$VM" build /mnt/lineage --jobs 16
 Set `RUN` to the **absolute VM directory** printed after `Build results:`. Set `REVIEW` to a new file outside the kit on the Mac. Keep this file private. The large target-files and otatools archives stay on the VM during this workflow.
 
 ```sh
-REVIEW="$HOME/rmx-signing/signing-review.json"
+REVIEW="../signing/signing-review.json"
 python3 scripts/builder.py "$VM" prepare "$RUN" "$REVIEW"
 ```
 

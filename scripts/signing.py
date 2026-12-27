@@ -116,6 +116,9 @@ def packages(archive):
             if name.endswith('.capex'):
                 name = name[:-6] + '.apex'
             require(name in apexes, f'No APEX signing record for {name}')
+        elif name.endswith('.apk.prof'):
+            # ART baseline profiles accompany APKs but have no signing identity.
+            continue
         elif '.apk.' in name or name.endswith('.apk'):
             name, _, compression = name.rpartition('.apk')
             name += '.apk'
@@ -194,6 +197,20 @@ def slots(data):
     return review
 
 
+def include_nested(data, nested):
+    """Select the APKs scanned from the export, excluding unrelated test modules."""
+    require(isinstance(nested, dict) and nested.keys() == data['apexes'].keys(),
+            'Nested APK inventory must cover every APEX')
+    names = set(data['installed']) & data['apks'].keys()
+    for apex, entries in nested.items():
+        require(isinstance(entries, list) and all(isinstance(n, str) and n in data['apks'] for n in entries),
+                f'Invalid nested APK inventory for {apex}')
+        if data['apexes'][apex]['payload'] != 'PRESIGNED':
+            names.update(entries)
+    data['nested_apks'] = nested
+    data['apks'] = {name: data['apks'][name] for name in sorted(names)}
+
+
 def inventory(folder):
     validate(resolved=folder / 'manifest.xml')
     revision = (folder / 'build-kit-revision.txt').read_text().strip()
@@ -207,6 +224,10 @@ def inventory(folder):
                 'Kernel configuration mismatch')
     files = ['target-files.zip', 'otatools.zip', 'kernel_configs.txt', 'manifest.xml',
              'build-kit-revision.txt', 'check_vintf_compatible.log', 'source-status.txt']
+    nested = folder / 'nested-apks.json'
+    if nested.exists():
+        include_nested(data, json.loads(nested.read_text(), object_pairs_hook=unique))
+        files.append(nested.name)
     return {'schema': 1, 'kit_revision': revision, 'sha256': {n: digest(folder / n) for n in files},
             'target': data, 'review': slots(data)}
 

@@ -17,6 +17,7 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
 
+from apex_inventory import scan
 from manifest import ROOT
 from signing import FEED_URL, check_zip, digest, inventory, key_files, plan, properties, read, require, unique
 from verify_ota_trust import der
@@ -75,8 +76,10 @@ def receive_keys(stream, directory, names):
 
 def run(argv, cwd, temp):
     # Do not inherit Android build variables, credentials or a password file.
+    java = shutil.which('java')
+    require(java, 'Java runtime missing')
     env = {'HOME': str(temp), 'TMPDIR': str(temp), 'LANG': 'C.UTF-8',
-           'PATH': f'{cwd}/bin:/usr/bin:/bin', 'ANDROID_HOST_OUT': str(cwd)}
+           'PATH': f'{cwd}/bin:{Path(java).parent}:/usr/bin:/bin', 'ANDROID_HOST_OUT': str(cwd)}
     print('Running', Path(argv[0]).name, file=sys.stderr, flush=True)
     # Releasetools can be very verbose. Do not send their logs down the key channel.
     subprocess.run(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -151,6 +154,10 @@ def serve(folder, report, stream):
     with TemporaryDirectory(prefix='.rmx-sign-', dir=folder) as scratch:
         work = Path(scratch)
         unpack_tools(folder / 'otatools.zip', work / 'tools', review)
+        nested = report['target'].get('nested_apks')
+        require(nested is not None, 'Missing nested APK inventory; re-export signing inputs')
+        require(scan(folder / 'target-files.zip', work / 'tools/bin') == nested,
+                'Nested APK inventory changed')
         with TemporaryDirectory(prefix='rmx-keys-', dir='/dev/shm') as private:
             names = key_files(review)
             keys = Path(private)

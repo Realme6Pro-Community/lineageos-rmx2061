@@ -1,6 +1,6 @@
 # Signing review for RMX2061
 
-Use the [builder commands](BUILDER.md) to compile and sign on the same trusted VM. This page documents the key-free review, the optional offline workflow and independent verification. The signing command still needs an end-to-end rehearsal with disposable keys on Linux x86-64. Production key custody and distribution require separate approval.
+Use the [builder commands](BUILDER.md) to compile and sign on the same trusted VM. This page documents the key-free review, the optional offline workflow and independent verification. A Linux rehearsal with disposable keys verified the signed package and recovery offline. Production key custody and distribution require separate approval.
 
 ## 1. Collect a private build export
 
@@ -14,7 +14,7 @@ bash scripts/build.sh /mnt/lineage --signing-inputs
 
 This mode retains the normal manifest, source tree, VINTF, recovery and no-diagnostics checks. It requests `target-files-package otatools-package dist` in a new output directory. The [pinned Android 17 build rules](https://github.com/LineageOS/android_build/blob/90d006387398ae6899145e6531a304500cfa0f70/tools/otatools_package/Android.bp) package the Linux tools as `otatools.zip`. A regular flashable ZIP lacks the APK/APEX signing metadata and cannot substitute for `target-files.zip`.
 
-For offline review or archival, transfer the eight files listed in `SHA256SUMS` plus the list itself. Authenticate the list through a trusted channel. A checksum transported with the files detects accidental corruption but does not establish provenance. Review the resolved revisions, kit commit, `source-status.txt`, kernel configuration and VINTF log. Keep the full kernel source and toolchain record for the release process. Both archives can contain executable code, including `META/releasetools.py`. Never run unreviewed builder output on a machine holding permanent keys.
+For offline review or archival, transfer the nine files listed in `SHA256SUMS` plus the list itself. Authenticate the list through a trusted channel. A checksum transported with the files detects accidental corruption but does not establish provenance. Review the resolved revisions, kit commit, `source-status.txt`, kernel configuration and VINTF log. Keep the full kernel source and toolchain record for the release process. Both archives can contain executable code, including `META/releasetools.py`. Never run unreviewed builder output on a machine holding permanent keys.
 
 ## 2. Inventory and review
 
@@ -29,7 +29,7 @@ cmp "$INPUTS/inventory.json" "$REVIEW/local-inventory.json"
 cp "$REVIEW/local-inventory.json" "$REVIEW/signing-review.json"
 ```
 
-Inspect the `target` section. It records installed package paths, all key declarations (including possible nested APKs), OTA trust, extra recovery keys, AVB references and actual vbmeta header flags. Confirm that the build ID, source hashes and expected signer groups belong to the candidate. The inventory reads ZIP metadata without extracting tools or opening key paths. It cannot prove that a tool archive came from the builder or verify the contents of nested packages.
+Inspect the `target` section. It records installed package paths, signing declarations, OTA trust, extra recovery keys, AVB references and actual vbmeta header flags. The Linux export uses `deapexer` to list APKs in the shipped APEX and CAPEX payloads in `nested-apks.json`. This excludes unshipped test apps from the key map while retaining nested APKs. The worker repeats the scan with the exported tools before requesting keys. Presigned APEXes are reviewed intact. Without this sidecar the offline inventory conservatively retains all APK declarations. Confirm the build ID, source hashes and expected signer groups. The inventory cannot establish tool provenance or verify the actual package signatures.
 
 Edit **only** `review` in `signing-review.json`. Use key aliases such as `platform` or `com.android.media`, never private material, passwords or filesystem paths. No aliases are automatically approved.
 
@@ -46,7 +46,7 @@ Edit **only** `review` in `signing-review.json`. Use key aliases such as `platfo
 python3 scripts/signing.py plan "$INPUTS" "$REVIEW/signing-review.json" > "$REVIEW/signing-plan.json"
 ```
 
-The planner recomputes the inventory and hashes, rejects incomplete or changed reviews and emits **inert argument lists** for the [pinned releasetools](https://github.com/LineageOS/android_build/blob/90d006387398ae6899145e6531a304500cfa0f70/tools/releasetools/sign_target_files_apks.py). `@KEYS@` is a placeholder. APK and container aliases identify `.x509.pem`/`.pk8` pairs; payload and AVB aliases identify `.pem` files. The plan cannot prove key ownership or validate actual key pairs. Do not pipe its contents into a shell. Use the [key tool](KEYS.md) for local disposable setup, archive verification and restore.
+The planner recomputes the inventory and hashes, rejects incomplete or changed reviews and emits **inert argument lists** for the [pinned releasetools](https://github.com/LineageOS/android_build/blob/90d006387398ae6899145e6531a304500cfa0f70/tools/releasetools/sign_target_files_apks.py). `@KEYS@` is a placeholder. APK and container aliases identify `.x509.pem`/`.pk8` pairs; payload and AVB aliases identify `.pem` files. The plan cannot prove key ownership or validate actual key pairs. Do not pipe its contents into a shell. Use the [key tool](KEYS.md) for local key setup, archive verification and restore.
 
 ## 3. Rehearsal and release gates
 

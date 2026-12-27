@@ -3,8 +3,8 @@
 ## Unreleased — community kit
 
 - Adds a GitHub update feed for future signed builds and checks that a proposed update is newer, signed by the same certificate and compatible with the RMX2061 channel. The initial feed advertises no downloads.
-- Adds disposable key setup, encrypted age backups and local restore verification. The Mac can use an archive directly when signing on a trusted builder.
-- Adds a portable SSH builder workflow with a signing-only build profile, reusable key mappings, temporary key staging, signed OTA and recovery packaging and independent download checks. Real signing and hardware rehearsals are pending.
+- Adds separate setup modes for disposable and permanent signing keys, encrypted age backups and local restore verification. The Mac can use an archive directly when signing on a trusted builder.
+- Adds a portable SSH builder workflow with a signing-only build profile, reusable key mappings, temporary key staging, signed OTA and recovery packaging and independent download checks. A disposable signing rehearsal passed offline. The inventory now excludes ART profiles and unshipped test apps, and verifies nested APKs before key transfer. Signed hardware testing is pending.
 - Adds an opt-in private signing input export, a dry-run key mapping review, and a whole-file OTA signature and recovery trust check. Production signing and distribution remain separate maintainer decisions.
 - Adds fixes for project 19721 USB thermistor readings and recovery, the missing thermal list on SoC ID 407, and the two Dolby Codec2 launchers. An incremental Android build booted on one handset. Physical USB protection and playback tests remain pending.
 - Preserves the [tested Android 17 source trees](docs/SOURCES.md) using three pinned mirror inputs, two restoration diffs and six device patches.

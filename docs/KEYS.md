@@ -1,6 +1,6 @@
 # Encrypted signing-key backup
 
-The Mac keeps one passphrase-encrypted `.age` file containing a ZIP with the reviewed alias map and its exact key and certificate files. `setup` generates **disposable rehearsal identities only**. Never distribute a ROM signed with them. `backup` can package a separately approved existing set. Neither command connects to a VM or vault.
+The Mac keeps one passphrase-encrypted `.age` file containing the reviewed alias map and its exact key and certificate files. `setup` requires an explicit choice between temporary and permanent identities. `backup` can package an existing set. Neither command connects to a VM or vault.
 
 ## Local rehearsal without a builder
 
@@ -8,7 +8,7 @@ Use OpenSSL 3 or newer and CPython 3.10+ on macOS or Linux. From the kit root, i
 
 ```sh
 umask 077
-BASE="$HOME/rmx-signing"
+BASE="../signing"
 mkdir -p "$BASE"
 python3.14 -m venv "$BASE/env"
 . "$BASE/env/bin/activate"
@@ -20,7 +20,9 @@ The smoke test uses a small synthetic review with APK, OTA, APEX container, APEX
 
 ## Create and verify an archive for a reviewed build
 
-After [preparing a review](BUILDER.md#each-build), fill in its aliases and presigned decisions. Use a new path on a local filesystem with hard-link support. Run this **once per disposable identity set**, not for every update:
+After [preparing a review](BUILDER.md#each-build), fill in its aliases and presigned decisions. Use a trusted computer and a new path on a local filesystem with hard-link support. Save a strong unique passphrase in your password manager first, then enter it twice at the hidden prompts. Never pass it on the command line.
+
+**For a rehearsal**, use seven-day certificates. Never install or distribute a ROM signed with these keys.
 
 ```sh
 ARCHIVE="$BASE/rehearsal.age"
@@ -28,7 +30,14 @@ python scripts/keyset.py setup --disposable "$REVIEW" "$ARCHIVE"
 python scripts/keyset.py verify "$ARCHIVE"
 ```
 
-Use a strong unique passphrase in the private terminal prompt. Record the printed public OTA certificate SHA-256 independently. The tool generates RSA-2048 APK/OTA pairs and RSA-4096 APEX container pairs, payload keys and partition keys, with seven-day rehearsal certificates. It checks the pairs, refuses duplicate identities, and decrypts and compares the saved archive before making it available. Actual APEX algorithms and acceptance must still be checked against the real export. A certificate's expiry does not make its private key safe to publish.
+**For the first permanent key set**, get the signing owner's approval and check the mapping against the rehearsed inventory. Give each signing role its own alias and replace any rehearsal labels. Generate **once**. Reuse the same archive for future updates, including after replacing a builder.
+
+```sh
+ARCHIVE="$BASE/RMX2061.age"
+python scripts/keyset.py setup --permanent "$REVIEW" "$ARCHIVE"
+```
+
+Permanent certificates use the subject `O=Realme6Pro Community, CN=RMX2061 release` and a validity of 10,000 days. Both modes generate RSA-2048 APK/OTA pairs and RSA-4096 APEX container pairs, payload keys and partition keys. Setup passes private key bytes through memory, writes only ciphertext, checks the pairs, refuses duplicate identities, then decrypts and compares the saved archive before making it available. It refuses to replace an existing backup. Record the printed public OTA certificate SHA-256 independently. Check the actual APEX algorithms and acceptance against the real export before signing a release.
 
 For an **existing** reviewed set, use the following instead of `setup`. `KEYS` must be a private directory outside the repository. Only files selected by the review are included. Check that the review covers every identity you intend to preserve.
 
@@ -36,7 +45,7 @@ For an **existing** reviewed set, use the following instead of `setup`. `KEYS` m
 python scripts/keyset.py backup "$REVIEW" "$KEYS" "$BASE/backup.age"
 ```
 
-The encrypted file can be stored as a Bitwarden attachment if supported by your plan. Keep an independent copy and a recoverable passphrase. Verify a retrieved copy against the recorded fingerprint. Never send the archive or passphrase in chat, add them to Git, or place them in the Android source tree.
+The encrypted file can be stored as a Bitwarden attachment if supported by your plan. Keep an independent offline copy and a recoverable passphrase. Before signing, run `python scripts/keyset.py verify /path/to/retrieved-copy.age` and compare the fingerprint with your record. This checks the entire backup in memory. Never send the archive or passphrase in chat, add them to Git, or place them in the Android source tree.
 
 ## Use or restore
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Local RMX2061 signing-key rehearsal, authenticated backup and recovery."""
+"""Local RMX2061 signing-key generation, authenticated backup and recovery."""
 import argparse
 import getpass
 import hashlib
@@ -89,26 +89,39 @@ def check_keys(files):
         seen.add(identity)
 
 
-def disposable(review):
-    """Generate short-lived test identities. No production key generation mode."""
+def check_permanent_review(review):
+    aliases = [alias.casefold() for group in ('certificates', 'external_apks', 'apex_containers',
+                                               'apex_payloads', 'avb') for alias in review[group].values()]
+    require(len(aliases) == len(set(aliases)), 'Use distinct aliases for permanent signing roles')
+    require(not any('rehearsal' in a or 'disposable' in a for a in aliases),
+            'Replace rehearsal aliases before creating permanent keys')
+
+
+def generate(review, *, permanent):
+    """Keep private material in memory and pass it to OpenSSL over pipes."""
     def openssl(*args, data=b''):
         return subprocess.check_output(['openssl', *args], input=data, stderr=subprocess.DEVNULL, timeout=180)
 
+    if permanent:
+        days, subject = '10000', '/O=Realme6Pro Community/CN=RMX2061 release'
+    else:
+        days, subject = '7', '/O=RMX2061/CN=DISPOSABLE signing rehearsal'
     files = {}
     containers = set(review['apex_containers'].values())
-    for name in key_files(review):
-        if name.endswith('.x509.pem'):
-            continue
+    names = [n for n in key_files(review) if not n.endswith('.x509.pem')]
+    for index, name in enumerate(names, 1):
         apk = name.endswith('.pk8')
         bits = 2048 if apk and name[:-4] not in containers else 4096
         pem = openssl('genpkey', '-algorithm', 'RSA', '-pkeyopt', f'rsa_keygen_bits:{bits}')
         if apk:
             files[name] = openssl('pkcs8', '-topk8', '-nocrypt', '-outform', 'DER', data=pem)
             files[name[:-4] + '.x509.pem'] = openssl(
-                'req', '-new', '-x509', '-sha256', '-days', '7', '-key', '/dev/stdin',
-                '-subj', '/O=RMX2061/CN=DISPOSABLE signing rehearsal', data=pem)
+                'req', '-new', '-x509', '-sha256', '-days', days, '-key', '/dev/stdin',
+                '-subj', subject, data=pem)
         else:
             files[name] = pem
+        if index % 10 == 0 or index == len(names):
+            print(f'Generated {index}/{len(names)} signing keys.', flush=True)
     return files
 
 
@@ -199,13 +212,15 @@ def restore(dest, doc, files):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     actions = cli.add_subparsers(dest='action', required=True)
-    for name, help_text in [('setup', 'Generate disposable keys in a new encrypted archive'),
+    for name, help_text in [('setup', 'Generate keys in a new encrypted archive'),
                             ('backup', 'Back up the reviewed files from an unlocked directory'),
                             ('verify', 'Decrypt and check the archive in memory'),
                             ('restore', 'Write unlocked keys to a new private directory')]:
         action = actions.add_parser(name, help=help_text)
         if name == 'setup':
-            action.add_argument('--disposable', action='store_true', required=True)
+            mode = action.add_mutually_exclusive_group(required=True)
+            mode.add_argument('--disposable', action='store_true', help='Seven-day rehearsal certificates')
+            mode.add_argument('--permanent', action='store_true', help='One-time release key setup')
         if name in ('setup', 'backup'):
             action.add_argument('review', type=Path)
         if name == 'backup':
@@ -221,14 +236,21 @@ def main():
         require(path.suffix == '.age' and not path.exists() and path.parent.is_dir(), 'Choose a new .age file')
         doc = json.loads(outside(args.review).read_text(), object_pairs_hook=unique)
         review = review_map(doc)
+        if args.action == 'setup' and args.permanent:
+            check_permanent_review(review)
+            print('Creating permanent RMX2061 signing keys. Keep this archive for every future update.')
+            print('Encrypted backup:', path, flush=True)
         age()
         password = prompt(confirm=True)
         if args.action == 'setup':
-            print('Generating DISPOSABLE identities for a rehearsal only.')
-            files = disposable(review)
+            if args.disposable:
+                print('Generating DISPOSABLE identities for a rehearsal only.', flush=True)
+            files = generate(review, permanent=args.permanent)
         else:
             files = load_directory(outside(args.directory), review)
+        print('Encrypting and verifying the backup...', flush=True)
         save(path, doc, files, password)
+        print('Saved encrypted backup:', path)
     else:
         doc, files = unlock(path)
         if args.action == 'restore':

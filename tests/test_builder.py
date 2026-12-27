@@ -32,6 +32,8 @@ class BuilderTests(unittest.TestCase):
         fixture.tf['IMAGES/vbmeta.img'] = fixtures.vbmeta(0)
         for name in ('platform', 'testkey'):
             fixture.tools[f'dev/{name}.x509.pem'] = 'fixture'
+        self.nested = {'media.apex': [], 'shim.apex': []}
+        (self.folder / 'nested-apks.json').write_text(json.dumps(self.nested))
         self.report = fixture.inventory()
         self.review = fixture.reviewed(self.report)
         del self.review['review']['certificates']['vendor/lineage']
@@ -117,6 +119,15 @@ class BuilderTests(unittest.TestCase):
             with self.subTest(i=i), self.assertRaises(ValueError):
                 worker.receive_keys(io.BytesIO(data), self.folder, [f'{i}.pem'])
 
+    def test_nested_scan_mismatch_stops_before_keys(self):
+        stream = io.BytesIO(self.review_path.read_bytes() + b'\n')
+        with patch.object(worker, 'scan', return_value={'media.apex': ['Changed.apk'], 'shim.apex': []}), \
+                patch.object(worker, 'send') as send, patch.object(shutil, 'disk_usage') as usage:
+            usage.return_value.free = 50 << 30
+            with self.assertRaisesRegex(ValueError, 'Nested APK inventory changed'):
+                worker.serve(self.folder, self.report, stream)
+            send.assert_not_called()
+
     def test_staging_cleanup_on_failure(self):
         places = []
         def directory(prefix, dir):
@@ -131,6 +142,7 @@ class BuilderTests(unittest.TestCase):
         frames = b'1\nx' * len(signing.key_files(self.review['review']))
         stream = io.BytesIO(self.review_path.read_bytes() + b'\n' + frames)
         with patch.object(worker, 'TemporaryDirectory', directory), patch.object(worker, 'send'), \
+                patch.object(worker, 'scan', return_value=self.nested), \
                 patch.object(worker, 'sign', fail), patch.object(worker.signal, 'alarm'), \
                 patch.object(shutil, 'disk_usage') as usage, self.assertRaisesRegex(RuntimeError, 'mock tool'):
             usage.return_value.free = 50 << 30

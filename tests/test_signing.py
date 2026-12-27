@@ -15,6 +15,7 @@ from zipfile import ZipFile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import manifest
 import signing
+import apex_inventory
 import verify_ota_trust as trust
 
 
@@ -95,7 +96,9 @@ class SigningTests(unittest.TestCase):
         return result
 
     def test_review_only(self):
+        self.tf['SYSTEM/priv-app/CredentialManager/CredentialManager.apk.prof'] = 'ART profile'
         inv = self.inventory()
+        self.assertNotIn('CredentialManager.apk', inv['target']['installed'])
         self.assertEqual(inv['target']['installed']['media.apex'], 'SYSTEM/apex/media.capex')
         self.assertEqual(inv['target']['ota']['extra_recovery'], ['vendor/lineage'])
         self.assertEqual(inv['target']['vbmeta_flags'], {'vbmeta': 3, 'vbmeta_system': 0})
@@ -149,6 +152,35 @@ class SigningTests(unittest.TestCase):
         with ZipFile(io.BytesIO(archive({'META-INF/com/android/metadata': 'ota-type=BLOCK'}))) as z:
             with self.assertRaisesRegex(ValueError, 'install OTA'):
                 signing.inspect_target(z)
+
+    def test_nested_inventory_keeps_payload_apps_and_excludes_unshipped_tests(self):
+        self.tf['META/apkcerts.txt'] += ('name="Inner.apk" certificate="dev/inner.x509.pem" private_key="dev/inner.pk8"\n'
+                                        'name="Unused.apk" certificate="cts/unit.x509.pem" private_key="cts/unit.pk8"\n')
+        nested = self.root / 'nested-apks.json'
+        nested.write_text(json.dumps({'media.apex': ['Inner.apk'], 'shim.apex': []}))
+        result = self.inventory()
+        self.assertIn('dev/inner', result['review']['certificates'])
+        self.assertNotIn('cts/unit', result['review']['certificates'])
+        self.assertIn('nested-apks.json', result['sha256'])
+        for wrong in ({'media.apex': []}, {'media.apex': ['Unknown.apk'], 'shim.apex': []}):
+            nested.write_text(json.dumps(wrong))
+            with self.assertRaises(ValueError):
+                self.inventory()
+
+    def test_scan_compressed_apex_and_skip_presigned(self):
+        original = archive({'apex_pubkey': struct.pack('>I', 4096) + b'fixture'})
+        self.tf['SYSTEM/apex/media.capex'] = archive({'original_apex': original})
+        target = self.root / 'target-files.zip'
+        target.write_bytes(archive(self.tf))
+        with patch.object(apex_inventory.subprocess, 'check_output',
+                          return_value='./lib64/media.so\n./app/nested/Inner.apk\n') as listing:
+            self.assertEqual(apex_inventory.scan(target, self.root),
+                             {'media.apex': ['Inner.apk'], 'shim.apex': []})
+            listing.assert_called_once()
+        self.tf['SYSTEM/apex/media.capex'] = archive({'original_apex': archive({'apex_pubkey': bytes(8)})})
+        target.write_bytes(archive(self.tf))
+        with self.assertRaisesRegex(ValueError, 'payload key size'):
+            apex_inventory.scan(target, self.root)
 
     def test_empty_ota_list_uses_default_and_extras_are_explicit(self):
         self.tf['META/otakeys.txt'] = '\n'
