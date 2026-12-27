@@ -1,0 +1,32 @@
+diff --git a/Android.bp b/Android.bp
+index 3ac98801a24f5f05247dea2676df64328a343bba..692311b1ebb606108707358cbf924fa96446c0d2 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -238,6 +238,16 @@ cc_prebuilt_library_shared {
+ 	soc_specific: true,
+ }
+ 
++// Drop the unused direct dependency that supplies the current AHandler
++// before the linker reaches libdlbpreg's v33 implementation.
++genrule {
++    name: "rmx2061_swdap_v33",
++    tools: ["rmx2061_dolby_patchelf"],
++    srcs: ["proprietary/vendor/lib64/soundfx/libswdap.so"],
++    out: ["libswdap.so"],
++    cmd: "$(location) --remove-needed libstagefright_foundation.so --output $(out) $(in)",
++}
++
+ cc_prebuilt_library_shared {
+ 	name: "libswdap",
+ 	owner: "xiaomi",
+@@ -246,8 +256,8 @@ cc_prebuilt_library_shared {
+ 	},
+ 	target: {
+ 		android_arm64: {
+-			srcs: ["proprietary/vendor/lib64/soundfx/libswdap.so"],
+-			shared_libs: ["liblog", "libutils", "libcutils", "libaudioutils", "libdapparamstorage", "libspatializerparamstorage", "libhidlbase", "libstagefright_foundation", "libdlbpreg", "vendor.dolby.hardware.dms@2.0", "libc++", "libc", "libm", "libdl", ],
++			srcs: [":rmx2061_swdap_v33"],
++			shared_libs: ["liblog", "libutils", "libcutils", "libaudioutils", "libdapparamstorage", "libspatializerparamstorage", "libhidlbase", "libdlbpreg", "vendor.dolby.hardware.dms@2.0", "libc++", "libc", "libm", "libdl", ],
+ 		},
+ 	},
+ 	compile_multilib: "64",

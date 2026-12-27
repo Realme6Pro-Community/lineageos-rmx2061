@@ -27,7 +27,8 @@ CANDIDATES = {
     'device/realme/RMX2061': (2, '3830b71751eabe8c81d8d17b65e44c6650f36261'),
     'device/realme/sm7125-common': (5, '45d41e0539fed569f88ef58e83678002b9f8c2a9'),
     'kernel/realme/sm7125': (1, 'a08e456d89bb9eb8ba3480e3d6fa54a9a2d1ebbc'),
-    'hardware/dolby': (0, 'dce7c44de98826d450270a46e7419557391dee40'),
+    'hardware/dolby': (0, 'ad1c7c4c9bb0e4daff0bed6c23941f211043289b'),
+    'prebuilts/extract-tools': (0, '3a6b00516cd584f15789f593b25fae5ae5eb2cb7'),
     'vendor/lineage': (0, '4af46f4c97e22d72f75bf66448c308f6df1849d2'),
 }
 
@@ -63,6 +64,9 @@ def check(root, tested_only=False):
                 raise SystemExit(f'Baseline mismatch: {path} {pristine} {tree()}')
             for patch in candidate:
                 git(repo, 'apply', '--cached', '--whitespace=nowarn', str(patch), env=env)
+                if path == 'hardware/dolby' and patch.name.startswith('0001-'):
+                    if tree() != 'dce7c44de98826d450270a46e7419557391dee40':
+                        raise SystemExit('Dolby launcher baseline mismatch')
                 if path == 'device/realme/sm7125-common' and patch.name.startswith('0005-'):
                     if tree() != '259986452c9b9a9012af4d144b45fc736ac86075':
                         raise SystemExit('Thermal candidate tree mismatch')

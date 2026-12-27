@@ -123,6 +123,22 @@ grep -Fxq 'ro.build.type=userdebug' "$product_dir/system/build.prop"
 grep -Fxq 'ro.product.system.device=RMX2061' "$product_dir/system/build.prop"
 grep -Fxq 'ro.adb.secure=1' "$product_dir/system_ext/etc/build.prop"
 grep -Fxq 'ro.secure=1' "$product_dir/system/build.prop"
+
+# Check the installed ELF dependencies, including incremental builds.
+patchelf="$src/prebuilts/extract-tools/linux-x86/bin/patchelf-0_18"
+vendor_lib="$product_dir/vendor/lib64"
+dap_needed=$("$patchelf" --print-needed "$vendor_lib/soundfx/libswdap.so")
+pregain_needed=$("$patchelf" --print-needed "$vendor_lib/libdlbpreg.so")
+foundation=libstagefright_foundation-v33.so
+if [[ ! -s "$vendor_lib/$foundation" ]] ||
+   ! grep -Fxq libdlbpreg.so <<<"$dap_needed" ||
+   ! grep -Fxq "$foundation" <<<"$pregain_needed" ||
+   grep -Fxq libstagefright_foundation.so <<<"$dap_needed" ||
+   grep -Fxq libstagefright_foundation.so <<<"$pregain_needed"; then
+    echo 'Unexpected Dolby pregain Stagefright dependencies.' >&2
+    exit 1
+fi
+
 python3 "$scripts/check_recovery.py" "$product_dir/recovery.img"
 if [[ $mode == --signing-inputs ]]; then
     targets=("$run_dir"/dist/lineage_RMX2061-target_files*.zip)

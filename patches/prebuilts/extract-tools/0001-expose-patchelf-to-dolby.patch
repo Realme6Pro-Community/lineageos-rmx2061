@@ -1,0 +1,13 @@
+diff --git a/Android.bp b/Android.bp
+new file mode 100644
+index 0000000000000000000000000000000000000000..22dc7087b13bc35367cadf9ed5ec25b566719d2c
+--- /dev/null
++++ b/Android.bp
+@@ -0,0 +1,7 @@
++// SPDX-License-Identifier: Apache-2.0
++
++prebuilt_build_tool {
++    name: "rmx2061_dolby_patchelf",
++    src: "linux-x86/bin/patchelf-0_18",
++    visibility: ["//hardware/dolby:__pkg__"],
++}

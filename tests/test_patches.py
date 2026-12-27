@@ -132,7 +132,8 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(len(pins), 1247)
         self.assertEqual(set(patches.load_series(manifest.ROOT / 'patches', pins)),
                          {'device/realme/RMX2061', 'device/realme/sm7125-common',
-                           'kernel/realme/sm7125', 'hardware/dolby', 'system/core', 'vendor/lineage'})
+                           'kernel/realme/sm7125', 'hardware/dolby', 'prebuilts/extract-tools',
+                           'system/core', 'vendor/lineage'})
 
     def test_unpinned_or_mismatched(self):
         with tempfile.TemporaryDirectory() as tmp:
