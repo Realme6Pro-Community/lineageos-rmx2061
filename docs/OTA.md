@@ -8,6 +8,14 @@ https://raw.githubusercontent.com/Realme6Pro-Community/lineageos-rmx2061/main/ot
 
 The file starts as `[]` (no updates). A reviewed entry points to a versioned GitHub Release ZIP in this repository. Neither a custom domain nor a separate update server is required. The JSON request must succeed without redirects or authentication. The ZIP downloader supports HTTPS redirects. Keep the repository name, `main` branch and feed path stable. A public release asset can be downloaded by anyone.
 
+## Package format and trust
+
+The signed ZIP is a **full block OTA** for RMX2061. It contains the complete Android partitions and does not depend on a specific earlier build. Reusing compiler outputs during a build does not make the ZIP a delta update. A compatible installation with the same signing identities can use the full ZIP for an in-place update. The installer requests no data wipe. Back up important data before installing.
+
+A clean installation also needs compatible firmware and a matching recovery. The ZIP cannot restore factory firmware. Migration from development keys was tested with a reset on one handset. See [installation prerequisites](INSTALL.md) and [known issues](KNOWN-ISSUES.md).
+
+The SHA-256 fingerprint of the community OTA signing certificate (DER) is `861368a0d6f1051d32cf6a4f93d2825ed92968ebda361d557677e78330b3ebf4`. This identifies the signer across builds. Each release ZIP has its own SHA-256 checksum. An empty feed means no OTA is being offered, even when the source for a candidate is available.
+
 ## First signed build
 
 1. Build the [signing profile](BUILDER.md), including the feed setting, before changing the behavior you want to test. Keep the feed empty. Rehearse the signing process privately with disposable keys first. Do not publish rehearsal artifacts.

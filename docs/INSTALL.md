@@ -1,6 +1,6 @@
 # Installation prerequisites — RMX2061
 
-**Stop before flashing.** There is no approved community installation package yet. An in-place development update succeeded on one RMX2061. A clean install of the future signed release from a documented stock firmware version and a complete rollback still need testing.
+**Stop before flashing.** There is no approved community installation package yet. One RMX2061 migrated from development keys to the signed baseline using the matching recovery and a factory reset. Installation from a documented stock firmware version, a same-key signed update and a complete rollback still need testing.
 
 ## Before any installation
 

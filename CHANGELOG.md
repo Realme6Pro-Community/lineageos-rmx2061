@@ -2,9 +2,11 @@
 
 ## Unreleased — community kit
 
+- Documents the signed baseline and full OTA candidate, including the exact kernel configuration. One RMX2061 booted the signed baseline after a clean installation. Network delivery and the same-key update still need testing.
+- Removes the software Dolby effect's unused dependency on current Stagefright to let the pregain library use its existing v33 dependency. Checks both installed ELF files and preserves the checkout path across Android shell setup. The signed candidate passed offline verification; idle CPU and playback checks are pending.
 - Adds a GitHub update feed for future signed builds and checks that a proposed update is newer, signed by the same certificate and compatible with the RMX2061 channel. The initial feed advertises no downloads.
 - Adds separate setup modes for disposable and permanent signing keys, encrypted age backups and local restore verification. The Mac can use an archive directly when signing on a trusted builder.
-- Adds a portable SSH builder workflow with a signing-only build profile, reusable key mappings, temporary key staging, signed OTA and recovery packaging and independent download checks. A disposable signing rehearsal passed offline. The inventory now excludes ART profiles and unshipped test apps, and verifies nested APKs before key transfer. Signed hardware testing is pending.
+- Adds a portable SSH builder workflow with a signing-only build profile, reusable key mappings, temporary key staging, signed OTA and recovery packaging and independent download checks. The inventory excludes ART profiles and unshipped test apps, and verifies nested APKs before key transfer.
 - Adds an opt-in private signing input export, a dry-run key mapping review, and a whole-file OTA signature and recovery trust check. Production signing and distribution remain separate maintainer decisions.
 - Adds fixes for project 19721 USB thermistor readings and recovery, the missing thermal list on SoC ID 407, and the two Dolby Codec2 launchers. An incremental Android build booted on one handset. Physical USB protection and playback tests remain pending.
 - Preserves the [tested Android 17 source trees](docs/SOURCES.md) using three pinned mirror inputs, two restoration diffs and six device patches.

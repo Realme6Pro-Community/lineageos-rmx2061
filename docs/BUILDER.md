@@ -2,7 +2,7 @@
 
 Run `python3 scripts/builder.py --help` on the Mac. Use the same SSH alias for any replacement Linux x86-64 VM. The builder command does not provision a cloud account, start or stop a VM, create keys, access a vault, flash a phone or publish a release. See [local key management](KEYS.md) for the disposable rehearsal and encrypted backup.
 
-**Development status.** A disposable signing rehearsal produced a full OTA and matching recovery from an incremental Linux build. The run used an isolated checkout view, a corrected signing inventory and additional private verification scripts. A clean production build, hardware migration and end-to-end update remain untested. Review the [release gates](RELEASING.md) before using permanent keys.
+**Development status.** A sandboxed build with fresh outputs produced the first privately signed baseline. One RMX2061 booted it after a clean installation. A subsequent incremental compilation produced a second full OTA with the same signer. These builds used isolated views of an existing checkout and additional package verification. A fresh source sync on an independent builder and an end-to-end network update remain untested. Review the [release gates](RELEASING.md) before distribution.
 
 ## Once per builder
 
