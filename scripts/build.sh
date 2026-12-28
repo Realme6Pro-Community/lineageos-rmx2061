@@ -19,14 +19,16 @@ dest=${RESULTS_DIR:-$HOME/results}
 }
 cd "$src"
 [[ -f .repo/manifest.xml && -f build/envsetup.sh ]] || { echo 'Missing Android checkout' >&2; exit 2; }
-src=$(pwd -P)
+# Android's sourced completion scripts reuse the shell variable `src`.
+rmx_source_root=$(pwd -P)
+readonly rmx_source_root
 unset RMX2061_SIGNING_INPUTS
 if [[ $mode == --signing-inputs ]]; then
     kit_status=$(git -C "$scripts" status --porcelain)
     [[ -z $kit_status ]] || {
         echo 'Export requires a clean build kit revision.' >&2; exit 2
     }
-    python3 "$scripts/../tests/check_baseline.py" "$src"
+    python3 "$scripts/../tests/check_baseline.py" "$rmx_source_root"
     export RMX2061_SIGNING_INPUTS=true
 fi
 mkdir -p "$dest"
@@ -49,13 +51,13 @@ cleanup() {
         "$CCACHE_EXEC" --show-stats > "$run_dir/ccache-after.txt" || true
     fi
     if [[ $diagnostic == true ]]; then
-        python3 "$scripts/patches.py" revert "$src" --diagnostics || exit 1
+        python3 "$scripts/patches.py" revert "$rmx_source_root" --diagnostics || exit 1
     fi
 }
 trap cleanup EXIT
-python3 "$scripts/patches.py" apply "$src"
+python3 "$scripts/patches.py" apply "$rmx_source_root"
 if [[ $mode == --diagnostics ]]; then
-    python3 "$scripts/patches.py" apply "$src" --diagnostics
+    python3 "$scripts/patches.py" apply "$rmx_source_root" --diagnostics
     diagnostic=true
     export TARGET_UNOFFICIAL_BUILD_ID=BOOTDIAG
 fi
@@ -125,7 +127,7 @@ grep -Fxq 'ro.adb.secure=1' "$product_dir/system_ext/etc/build.prop"
 grep -Fxq 'ro.secure=1' "$product_dir/system/build.prop"
 
 # Check the installed ELF dependencies, including incremental builds.
-patchelf="$src/prebuilts/extract-tools/linux-x86/bin/patchelf-0_18"
+patchelf="$rmx_source_root/prebuilts/extract-tools/linux-x86/bin/patchelf-0_18"
 vendor_lib="$product_dir/vendor/lib64"
 dap_needed=$("$patchelf" --print-needed "$vendor_lib/soundfx/libswdap.so")
 pregain_needed=$("$patchelf" --print-needed "$vendor_lib/libdlbpreg.so")
