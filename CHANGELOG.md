@@ -1,5 +1,9 @@
 # Changelog
 
+## Experimental Dolby OTA — RMX2061
+
+- [Full signed update](https://github.com/Realme6Pro-Community/lineageos-rmx2061/releases/tag/rmx2061-24.0-1798409652) for testing on the existing community-signed baseline. The package targets high idle CPU usage in the Dolby pregain thread. Hardware results are pending.
+
 ## Unreleased — community kit
 
 - Documents the signed baseline and full OTA candidate, including the exact kernel configuration. One RMX2061 booted the signed baseline after a clean installation. Network delivery and the same-key update still need testing.

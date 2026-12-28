@@ -1,6 +1,6 @@
 # Maintainer release procedure
 
-There are no public binaries yet. Releases belong to `Realme6Pro-Community/lineageos-rmx2061`. Keep drafts and testing separate from stable distribution.
+Releases belong to `Realme6Pro-Community/lineageos-rmx2061`. The [Dolby OTA test](https://github.com/Realme6Pro-Community/lineageos-rmx2061/releases/tag/rmx2061-24.0-1798409652) is an experimental prerelease for validating the first network update. Hardware qualification and rollback testing remain open. Keep test results separate from stable release claims.
 
 ## Source preview
 

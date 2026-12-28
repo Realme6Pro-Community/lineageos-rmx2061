@@ -1,10 +1,10 @@
 # LineageOS 24.0 for the Realme 6 Pro (RMX2061)
 
-Unofficial Android 17 community build kit. Independent of LineageOS and realme. **Developer preview · RMX2061 only · no public ROM release yet.**
+Unofficial Android 17 community build kit. Independent of LineageOS and realme. **Experimental · RMX2061 only · no stable release.**
 
 One Indian RMX2061 booted a privately signed Android 17 build after a clean installation with matching recovery. The phone reported SELinux enforcing, file and metadata encryption, and authenticated USB debugging. **Keep the bootloader unlocked.** Read the [known issues](docs/KNOWN-ISSUES.md) before considering device testing.
 
-The next signed build includes a change for high idle CPU use in Dolby audio processing. Its [full OTA package](docs/OTA.md) passed offline verification. We still need to test the update and audio behavior on the phone. The public feed is empty.
+The [Dolby OTA test](https://github.com/Realme6Pro-Community/lineageos-rmx2061/releases/tag/rmx2061-24.0-1798409652) targets high idle CPU use in Dolby audio processing. This [full OTA](docs/OTA.md) is intended for the existing community-signed baseline. The package passed offline verification. Installation, data retention, playback and idle CPU still need device testing. Read the [prerequisites](docs/INSTALL.md) before proceeding.
 
 | I want to… | Start here |
 | --- | --- |
