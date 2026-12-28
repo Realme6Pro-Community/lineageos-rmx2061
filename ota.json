@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "datetime": 1798409652,
+    "type": "unofficial",
+    "version": "24.0",
+    "files": [
+      {
+        "filename": "lineage-24.0-20261227-UNOFFICIAL-RMX2061-1798409652.zip",
+        "sha256": "1c6ab65cdc187e892714f093abd75d3bed9115d03e207054e62395b211540800",
+        "size": 1433817601,
+        "url": "https://github.com/Realme6Pro-Community/lineageos-rmx2061/releases/download/rmx2061-24.0-1798409652/lineage-24.0-20261227-UNOFFICIAL-RMX2061-1798409652.zip",
+        "os_patch_level": "2026-12-01",
+        "os_sdk_level": 37
+      }
+    ]
+  }
+]
