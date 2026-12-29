@@ -4,7 +4,8 @@ Unofficial Android 17 community build kit. Independent of LineageOS and realme. 
 
 One Indian RMX2061 booted a privately signed Android 17 build after a clean installation with matching recovery. The phone reported SELinux enforcing, file and metadata encryption, and authenticated USB debugging. **Keep the bootloader unlocked.** Read the [known issues](docs/KNOWN-ISSUES.md) before considering device testing.
 
-The [Dolby OTA test](https://github.com/Realme6Pro-Community/lineageos-rmx2061/releases/tag/rmx2061-24.0-1798409652) targets high idle CPU use in Dolby audio processing. This [full OTA](docs/OTA.md) is intended for the existing community-signed baseline. The package passed offline verification. Installation, data retention, playback and idle CPU still need device testing. Read the [prerequisites](docs/INSTALL.md) before proceeding.
+> [!WARNING]
+> **Charging safety review: OTA testing paused.** Do not install the [Dolby test update](https://github.com/Realme6Pro-Community/lineageos-rmx2061/releases/tag/rmx2061-24.0-1798409652), including a previously downloaded copy. If you use build `1798375596` or `1798409652`, stop charging tests and avoid fast, unattended or overnight charging. Host simulations found cases where the driver could resume charging during a fault or fail to enforce a stop. Hardware behavior remains unverified.
 
 | I want to… | Start here |
 | --- | --- |

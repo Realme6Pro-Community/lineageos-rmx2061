@@ -1,6 +1,7 @@
 # Installation prerequisites — RMX2061
 
-**The [experimental Dolby OTA](https://github.com/Realme6Pro-Community/lineageos-rmx2061/releases/tag/rmx2061-24.0-1798409652) is intended only for the existing community-signed RMX2061 baseline.** Back up important data, then use **Settings → System → Updater** to check for updates. Both builds may display the same date. Check the package name against the prerelease. The update requests no reset. Stop on any signature or compatibility warning.
+> [!WARNING]
+> **Installation paused for charging safety review.** Do not install the [experimental Dolby OTA](https://github.com/Realme6Pro-Community/lineageos-rmx2061/releases/tag/rmx2061-24.0-1798409652), even if Updater still lists it. Both `1798375596` and `1798409652` use the affected charging driver. Stop charging tests and avoid fast, unattended or overnight charging. The procedure below is retained for future qualification.
 
 One RMX2061 migrated from development keys to the signed baseline using the matching recovery and a factory reset. Installation from a documented stock firmware version, a same-key signed update and a complete rollback still need testing. Do not use this test to migrate from a different signing key.
 
